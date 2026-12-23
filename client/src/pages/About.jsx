@@ -1,60 +1,204 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import TopHeader from '../components/TopHeader';
+import AiAssistantOverlay from '../components/AiAssistantOverlay';
+
+const CAPABILITIES = [
+  {
+    icon: 'radar',
+    iconClass: 'bg-primary-container/15 text-primary',
+    title: 'Live Corridor Alerts',
+    desc: 'Instant proximity warnings when elephants are detected within 2 km of your active route.',
+  },
+  {
+    icon: 'add_location_alt',
+    iconClass: 'bg-secondary-container text-on-secondary-container',
+    title: 'One-Tap Sighting Log',
+    desc: 'Report herd size, direction, and road obstructions in seconds with gloved-hand precision.',
+  },
+  {
+    icon: 'support_agent',
+    iconClass: 'bg-primary-container/15 text-primary',
+    title: 'Ranger Dispatch Sync',
+    desc: 'Verified sightings route directly to regional wildlife units for rapid patrol deployment.',
+  },
+  {
+    icon: 'offline_bolt',
+    iconClass: 'bg-secondary-container text-on-secondary-container',
+    title: 'Offline-First PWA',
+    desc: 'Cached corridor maps and queued sighting uploads keep working in zero-signal forest zones.',
+  },
+];
 
 export default function About() {
-    const navigate = useNavigate();
+  const [copied, setCopied] = useState(false);
 
-    return (
-        <div className="min-h-screen w-full bg-[#f0f2f5] dark:bg-[#0e191b] font-sans text-[#1a535b] dark:text-white transition-colors duration-300 flex flex-col">
+  const handleCopyHotline = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText('1992').catch(() => {});
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
-            {/* Header */}
-            <header className="flex items-center px-6 pt-8 pb-6 sticky top-0 z-20 bg-[#f0f2f5]/80 dark:bg-[#0e191b]/80 backdrop-blur-md">
-                <button onClick={() => navigate(-1)} className="bg-white dark:bg-[#162527]/80 p-2 rounded-xl border border-gray-200 dark:border-[#2a3f41]/50 hover:bg-gray-100 dark:hover:bg-[#1a535b]/20 transition-colors">
-                    <span className="material-symbols-outlined block">arrow_back_ios_new</span>
-                </button>
-                <div className="flex-1 ml-4">
-                    <h1 className="text-xl font-extrabold tracking-tight uppercase">About</h1>
-                </div>
-            </header>
+  return (
+    <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
+      <TopHeader title="About" variant="stack" />
 
-            {/* Content */}
-            <div className="flex-1 px-6 pb-12 overflow-y-auto">
-
-                {/* App Logo & Version */}
-                <div className="flex flex-col items-center justify-center mb-8 mt-4">
-                    <img src="/pwa-192x192.png" alt="WildRoute Logo" className="w-24 h-24 mb-4 drop-shadow-lg" />
-                    <h2 className="text-2xl font-black tracking-tight text-[#1a535b] dark:text-white">WildRoute</h2>
-                    <p className="text-sm font-bold opacity-60 tracking-widest uppercase mt-1">Version 1.0.0</p>
-                </div>
-
-                <div className="bg-white dark:bg-[#162527]/80 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-[#2a3f41]/30 space-y-6">
-                    <section>
-                        <h2 className="font-bold text-lg mb-2">Our Mission</h2>
-                        <p className="text-sm opacity-80 leading-relaxed">
-                            WildRoute was created to mitigate human-elephant conflict through real-time, community-driven early warnings. By connecting civilians and Wildlife Rangers, we aim to protect both human lives and our precious wildlife.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-bold text-lg mb-2">The Project</h2>
-                        <p className="text-sm opacity-80 leading-relaxed">
-                            Developed as a comprehensive computing project, this application leverages spatial tracking, dynamic rendering, and Progressive Web App (PWA) technologies to ensure reliability even in remote field conditions.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-bold text-lg mb-2">Support</h2>
-                        <p className="text-sm opacity-80 leading-relaxed">
-                            For support or system inquiries, please reach out to the Department of Wildlife Conservation or contact the development team at <a href="mailto:wildroute.2026@gmail.com" className="text-blue-500 font-bold hover:underline">wildroute.2026@gmail.com</a>.
-                        </p>
-                    </section>
-                </div>
-
-                <p className="text-center text-xs opacity-50 mt-8 font-medium">
-                    &copy; {new Date().getFullYear()} WildRoute. All rights reserved.
-                </p>
+      <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
+        <div className="flex flex-col w-full max-w-2xl mx-auto px-margin pb-space-xl gap-space-lg">
+          {/* Brand Identity & Version Badge */}
+          <section className="flex flex-col items-center text-center pt-space-lg pb-space-xs">
+            <div className="relative flex items-center justify-center w-24 h-24 rounded-2xl bg-surface-container shadow-xl mb-space-md border border-border-subtle/70">
+              <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/20 via-transparent to-secondary/15 pointer-events-none" />
+              <img
+                src="/pwa-192x192.png"
+                alt="WildRoute Logo"
+                className="w-16 h-16 object-contain rounded-xl relative z-10"
+              />
             </div>
+            <h2 className="font-headline text-headline-md uppercase tracking-wide text-on-surface">
+              WildRoute
+            </h2>
+            <p className="font-body text-body-sm text-on-surface-variant mt-space-xs">
+              Wildlife Corridor &amp; Driver Safety Network
+            </p>
+            <div className="mt-space-sm inline-flex items-center gap-space-xs px-3 py-1 rounded-full bg-surface-container-high text-primary">
+              <span className="w-2 h-2 rounded-full bg-secondary" />
+              <span className="font-mono text-label-sm uppercase tracking-wider">v2.4.0 PWA</span>
+            </div>
+          </section>
+
+          {/* Mission Statement Card */}
+          <section className="relative overflow-hidden rounded-2xl bg-surface-container p-space-md shadow-md border border-border-subtle/60">
+            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-primary-container" />
+            <div className="pl-space-sm">
+              <div className="flex items-center gap-space-xs mb-space-xs">
+                <span
+                  className="material-symbols-outlined text-primary text-lg"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  shield_with_heart
+                </span>
+                <span className="font-label text-label-md uppercase tracking-wider text-primary">
+                  Our Mission
+                </span>
+              </div>
+              <p className="font-body text-body-md text-on-surface leading-relaxed">
+                WildRoute reduces human–elephant road conflicts across high-risk wildlife corridors
+                through real-time community intelligence and rapid ranger coordination—protecting
+                both travelers and endangered herds.
+              </p>
+            </div>
+          </section>
+
+          {/* Key Features List */}
+          <section className="flex flex-col gap-space-sm">
+            <div className="flex items-center justify-between px-space-xs">
+              <h3 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface">
+                Key Capabilities
+              </h3>
+              <span className="font-label text-label-sm uppercase text-on-surface-variant">
+                4 Active Modules
+              </span>
+            </div>
+            <div className="flex flex-col gap-space-sm">
+              {CAPABILITIES.map((cap) => (
+                <div
+                  key={cap.title}
+                  className="flex items-start gap-space-md rounded-2xl bg-surface-container p-space-md shadow-sm border border-border-subtle/60"
+                >
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cap.iconClass}`}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      {cap.icon}
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-on-surface">{cap.title}</span>
+                    <p className="font-body text-body-sm text-on-surface-variant mt-space-xs">
+                      {cap.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Emergency Wildlife Hotline Card */}
+          <section className="relative overflow-hidden rounded-2xl bg-error-container p-space-md shadow-xl">
+            <div className="flex items-center justify-between mb-space-sm gap-2">
+              <div className="flex items-center gap-space-xs">
+                <span
+                  className="material-symbols-outlined text-on-error-container"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  emergency
+                </span>
+                <span className="font-label text-label-md uppercase tracking-wider text-on-error-container">
+                  Emergency Wildlife Hotline
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                24/7 Active
+              </span>
+            </div>
+
+            <p className="font-body text-body-sm text-on-error-container/90 mb-space-md">
+              Encountered an aggressive herd, injured elephant, or blocked highway? Contact Regional
+              Ranger Dispatch immediately.
+            </p>
+
+            <div className="flex items-center gap-space-sm">
+              <a
+                href="tel:1992"
+                className="flex-1 h-12 rounded-xl bg-primary-container hover:bg-primary-hover text-on-primary-container flex items-center justify-center gap-space-xs font-label text-label-lg uppercase tracking-wide shadow-md active:scale-95 transition-all"
+              >
+                <span
+                  className="material-symbols-outlined text-xl"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  call
+                </span>
+                <span>Call 1992</span>
+              </a>
+              <button
+                type="button"
+                aria-label="Copy Hotline Number"
+                onClick={handleCopyHotline}
+                className="h-12 px-space-md rounded-xl bg-surface-container-highest text-on-surface flex items-center justify-center gap-space-xs font-label text-label-md active:scale-95 transition-transform"
+              >
+                <span className="material-symbols-outlined text-lg">
+                  {copied ? 'check' : 'content_copy'}
+                </span>
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Footer Note */}
+          <div className="text-center space-y-1 pt-space-xs">
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Support:{' '}
+              <a
+                href="mailto:wildroute.2026@gmail.com"
+                className="text-primary font-label font-semibold hover:underline"
+              >
+                wildroute.2026@gmail.com
+              </a>
+            </p>
+            <p className="font-body text-body-sm text-on-surface-variant/80">
+              Built for conservation &amp; road safety • Open Corridor Data
+            </p>
+          </div>
         </div>
-    );
+      </main>
+
+      <AiAssistantOverlay hasBottomNav={false} />
+    </div>
+  );
 }
-
-

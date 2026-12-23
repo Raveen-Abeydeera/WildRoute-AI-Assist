@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_tab" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;family=Recursive:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1C6758',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#145044',
+        'primary-container': '#1C6758',
+        'on-primary-container': '#FFFFFF',
+        'primary-fixed': '#B7FFEB',
+        'on-primary-fixed': '#00201A',
+        'secondary': '#226B4A',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#3D8361',
+        'on-secondary-container': '#FFFFFF',
+        'secondary-fixed': '#FFFFFF',
+        'tertiary': '#4D4728',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#D6CDA4',
+        'on-tertiary-container': '#201C03',
+        'accent': '#3D8361',
+        'neutral': '#181C1B',
+        'background': '#F3F6F4',
+        'on-background': '#181C1B',
+        'surface': '#F3F6F4',
+        'on-surface': '#181C1B',
+        'on-surface-variant': '#3F4946',
+        'surface-dim': '#D7DBD9',
+        'surface-bright': '#F3F6F4',
+        'surface-variant': '#D6CDA4',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#EBF0ED',
+        'surface-container': '#E3EAE6',
+        'surface-container-high': '#DAE2DD',
+        'surface-container-highest': '#D1DAD4',
+        'inverse-surface': '#2D3130',
+        'inverse-on-surface': '#F3F6F4',
+        'inverse-primary': '#8ED4C1',
+        'text-primary': '#181C1B',
+        'text-secondary': '#3F4946',
+        'text-muted': '#57615D',
+        'border': '#BEC9C4',
+        'outline': '#57615D',
+        'outline-variant': '#BEC9C4',
+        'border-subtle': '#DAE2DD',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'success': '#1C6758',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        'space-xs': '4px',
+        'space-sm': '8px',
+        'space-md': '16px',
+        'space-lg': '24px',
+        'space-xl': '32px',
+        'margin': '16px',
+        'gutter': '16px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.15', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.15', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-md': ['26px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '1.25', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.3', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '1.35', fontWeight: '600' }],
+        'mono': ['13px', { lineHeight: '1.4', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script><style data-stitch-css-vh="08cd4b111bbde276===
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  ">
+    body {
+      min-height: max(884px, 884px);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface font-body flex flex-col min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><img alt="WildRoute Logo" class="h-8 w-8 object-cover rounded-lg" src="https://lh3.googleusercontent.com/aida/ALJJyrAVVYr6ABrPIVf814rFAUfUFwkiusbaoghSj26Ax0gdy5YSqOMYvS_vAWwcvmU_9WqjrDL9k8slV76kBCn6X9ae6a7HASIRKUHQd7Ejb18vqH7vuxtbYP_Ji8pGZ_hQG5-H_kFjvahVLHFIbovMWZGILZ-wBeMR317gEbE3DBm7TXpWvbJmxyu2aSduCH1naGFMgXNc91oCAZL-f20CbZfEFf0urcIQxgG5J4EAcRMITTYXCADu2PrXGQ"><span class="font-headline text-headline-sm uppercase tracking-tight text-on-surface">Explore</span></div><a class="w-11 h-11 flex items-center justify-center rounded-full" data-path="profile" href="#"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrAlPEAVABAOphf50-XkjUKZEG-iEcITHugbBNVpJOthJtLkKjt2EIq9Mp3Zm0Pfsj5vrKB8am_3o9HJhBGHdQWhXRCADFnOnbaikJ4squn9ZeLyepVWO_sEgOph-Pn5mslD9skJqUeWSNNkCcyFcDU6x8UR8iLeZlvkP7RgtzNUAVnhJL4QZxC3nKc8IXiX1O6CU3CnXIULYsl7S2s1csWNYrD5WZzCSm1NncKgpcpxKg51BA"></a></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1"><div class="flex flex-col w-full">
+<div class="relative w-full h-[640px] overflow-hidden bg-surface-container-lowest">
+<div class="w-full h-full bg-cover bg-center opacity-75" data-location="Bandipur National Park, NH-766, Karnataka, India" style="background-image: url(&#39;https://lh3.googleusercontent.com/aida/ALJJyrDQfxhosPxu1iyjsMJokq8bGhN9pWIChBOuhxml5LnNGI37j3aHor2EctsBy-dRLDEiErqF55ixF1VfEh_HdOnlJOs9-iQM7FLPN6EE6fWXdFvs6FwhZYpT6MgpsUSWuIX5hViMgJdv5tNUiy2BiqiWtW6-fLRxdTXlHS6y7zQqzgjgBKzRLI3R5qxrOpQQwgn-XIFvM7HgFXyhgrmIBvEJKmCP9BwsgN7lwgejHCW9Stxc&#39;)"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-surface/60 via-transparent to-surface/90 pointer-events-none"></div>
+<svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 400 640">
+<polygon fill="#BA1A1A" fill-opacity="0.34" points="45,210 175,180 220,255 110,300"></polygon>
+<polygon fill="#3D8361" fill-opacity="0.28" points="210,285 335,250 360,340 245,365"></polygon>
+<path d="M 30 330 Q 150 260 220 225 T 380 180" fill="none" stroke="#1C6758" stroke-dasharray="6 6" stroke-opacity="0.65" stroke-width="3"></path>
+</svg>
+<div class="absolute top-3 inset-x-0 px-margin flex flex-col gap-space-sm z-20">
+<div class="flex items-center gap-space-sm px-space-md h-12 rounded-xl bg-surface-container-low/85 backdrop-blur-xl shadow-lg">
+<span class="material-symbols-outlined text-primary text-xl">search</span>
+<input class="w-full bg-transparent text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" placeholder="Search road, area, or corridor..." type="text">
+<button aria-label="Filter options" class="w-8 h-8 rounded-lg bg-surface-container-high/80 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">tune</span>
+</button>
+</div>
+<div class="flex items-center gap-space-sm overflow-x-auto pb-1" id="filter-chips">
+<button class="filter-chip shrink-0 px-3 py-1.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-md shadow-md transition-colors" data-filter="all" type="button">All</button>
+<button class="filter-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-container-low/85 backdrop-blur-md text-on-surface-variant font-label text-label-md shadow-sm transition-colors" data-filter="active" type="button">Active &lt;1hr</button>
+<button class="filter-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-container-low/85 backdrop-blur-md text-on-surface-variant font-label text-label-md shadow-sm transition-colors" data-filter="high-risk" type="button">High Risk Zones</button>
+<button class="filter-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-container-low/85 backdrop-blur-md text-on-surface-variant font-label text-label-md shadow-sm transition-colors" data-filter="herd" type="button">Herd Sightings</button>
+</div>
+</div>
+<div class="absolute top-[52%] left-[44%] -translate-x-1/2 -translate-y-1/2 z-10 flex items-center justify-center" id="gps-dot">
+<span class="absolute w-10 h-10 rounded-full bg-secondary/25 animate-ping"></span>
+<span class="w-4 h-4 rounded-full bg-secondary shadow-lg"></span>
+</div>
+<button class="map-pin absolute top-[35%] left-[34%] -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center gap-1 group" data-pin="critical" type="button">
+<div class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm shadow-md">12m ago</div>
+<div class="w-10 h-10 rounded-full bg-error-container text-on-error-container flex items-center justify-center shadow-xl group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: &#39;FILL&#39; 1;">warning</span>
+</div>
+</button>
+<button class="map-pin absolute top-[45%] left-[72%] -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center gap-1 group" data-pin="amber" type="button">
+<div class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shadow-md">34m ago</div>
+<div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shadow-lg group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: &#39;FILL&#39; 1;">pets</span>
+</div>
+</button>
+<div class="absolute right-margin bottom-60 z-20 flex flex-col items-end gap-space-sm">
+<button aria-label="Recenter GPS" class="w-11 h-11 rounded-full bg-surface-container-low/90 backdrop-blur-xl text-on-surface flex items-center justify-center shadow-lg active:scale-95 transition-transform" id="recenter-btn" type="button">
+<span class="material-symbols-outlined text-xl">my_location</span>
+</button>
+<a class="flex items-center gap-space-sm px-4 h-11 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-lg shadow-xl active:scale-95 transition-transform" data-path="drive-mode" href="#">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: &#39;FILL&#39; 1;">directions_car</span>
+<span>Start Drive Mode</span>
+</a>
+</div>
+<section class="absolute bottom-0 inset-x-0 z-30 bg-surface-container/95 backdrop-blur-xl rounded-t-xl px-margin pt-space-sm pb-space-md shadow-2xl" id="sighting-sheet">
+<div class="w-9 h-1 rounded-full bg-surface-bright mx-auto mb-space-sm"></div>
+<div class="flex items-start gap-space-md">
+<img alt="Herd of 5 elephants crossing road" class="w-20 h-20 rounded-xl object-cover shrink-0 shadow-md" data-alt="A close-up wildlife photograph of a wild Asian elephant herd of five crossing a misty forest highway at dusk, warm amber headlights illuminating the road edges, deep slate charcoal forest shadows, high-contrast documentary conservation style" src="https://lh3.googleusercontent.com/aida/ALJJyrBvuIJ_a-SOamkq4Zqkpd6-Au0_KCVSoItyK3zsDKU8dawyPvT7zWsfLybbIVyN3QEcmlF0gSWJYGNnKfQ1J2flTBMFTjYZHl7n9ePjv5y5XCxCFPgYdExjcYxPvRAVPhw6z0Fq1kCQ6OJhH82M84QRyeUYKdmgMuhyzvrsaTJJWQKBFbUC8SlwATsiaLPGT0zuHA8oQuWzp42gIV5M7ukMuB8HDnr8t0qAFfUj779NH9CMfA">
+<div class="flex-1 min-w-0 flex flex-col gap-1">
+<div class="flex items-center justify-between gap-space-xs">
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container font-label text-label-sm uppercase tracking-wider" id="sheet-badge">CRITICAL</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+<span>Verified by Ranger</span>
+</span>
+</div>
+<h2 class="font-headline text-headline-sm text-on-surface truncate" id="sheet-title">Herd of 5 • Crossing Road</h2>
+<p class="font-body text-body-md text-on-surface-variant truncate" id="sheet-road">NH-766 Bandipur Corridor</p>
+<p class="font-body text-body-sm text-primary" id="sheet-meta">650m away • 12m ago</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-sm mt-space-md">
+<a class="h-12 rounded-xl bg-secondary-container text-on-secondary-container font-label text-label-lg flex items-center justify-center gap-space-xs shadow-md active:scale-95 transition-transform" data-path="sighting-details" href="#">
+<span>View Full Details</span>
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+<button class="h-12 rounded-xl bg-surface-container-highest text-on-surface font-label text-label-lg flex items-center justify-center gap-space-xs shadow-sm active:scale-95 transition-transform" id="save-sighting-btn" type="button">
+<span class="material-symbols-outlined text-lg" id="save-icon">bookmark_border</span>
+<span id="save-label">Save</span>
+</button>
+</div>
+</section>
+</div>
+</div>
+<script>
+  (function () {
+    const chips = document.querySelectorAll('.filter-chip');
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        chips.forEach((c) => {
+          c.classList.remove('bg-primary-container', 'text-on-primary-container', 'shadow-md');
+          c.classList.add('bg-surface-container-low/85', 'text-on-surface-variant', 'shadow-sm');
+        });
+        chip.classList.remove('bg-surface-container-low/85', 'text-on-surface-variant', 'shadow-sm');
+        chip.classList.add('bg-primary-container', 'text-on-primary-container', 'shadow-md');
+      });
+    });
+
+    const saveBtn = document.getElementById('save-sighting-btn');
+    const saveIcon = document.getElementById('save-icon');
+    const saveLabel = document.getElementById('save-label');
+    let saved = false;
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        saved = !saved;
+        saveIcon.textContent = saved ? 'bookmark' : 'bookmark_border';
+        saveIcon.style.fontVariationSettings = saved ? "'FILL' 1" : "'FILL' 0";
+        saveLabel.textContent = saved ? 'Saved' : 'Save';
+        saveBtn.classList.toggle('bg-primary-container', saved);
+        saveBtn.classList.toggle('text-on-primary-container', saved);
+        saveBtn.classList.toggle('bg-surface-container-highest', !saved);
+        saveBtn.classList.toggle('text-on-surface', !saved);
+      });
+    }
+
+    const recenterBtn = document.getElementById('recenter-btn');
+    const gpsDot = document.getElementById('gps-dot');
+    if (recenterBtn && gpsDot) {
+      recenterBtn.addEventListener('click', () => {
+        gpsDot.classList.add('scale-125', 'transition-transform');
+        setTimeout(() => gpsDot.classList.remove('scale-125'), 300);
+      });
+    }
+
+    const pins = document.querySelectorAll('.map-pin');
+    const sheetBadge = document.getElementById('sheet-badge');
+    const sheetTitle = document.getElementById('sheet-title');
+    const sheetRoad = document.getElementById('sheet-road');
+    const sheetMeta = document.getElementById('sheet-meta');
+    pins.forEach((pin) => {
+      pin.addEventListener('click', () => {
+        const type = pin.getAttribute('data-pin');
+        if (type === 'amber') {
+          sheetBadge.textContent = 'MODERATE';
+          sheetBadge.className = 'px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-label text-label-sm uppercase tracking-wider';
+          sheetTitle.textContent = 'Lone Bull • Roadside';
+          sheetRoad.textContent = 'Mulehole Forest Track';
+          sheetMeta.textContent = '1.4km away • 34m ago';
+        } else {
+          sheetBadge.textContent = 'CRITICAL';
+          sheetBadge.className = 'px-2 py-0.5 rounded bg-error-container text-on-error-container font-label text-label-sm uppercase tracking-wider';
+          sheetTitle.textContent = 'Herd of 5 • Crossing Road';
+          sheetRoad.textContent = 'NH-766 Bandipur Corridor';
+          sheetMeta.textContent = '650m away • 12m ago';
+        }
+      });
+    });
+  })();
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface-container-low/90 backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.3)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-20 px-space-sm relative"><a aria-current="page" class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-space-sm transition-colors text-primary font-bold" data-path="explore" href="#"><span class="material-symbols-outlined">explore</span><span class="font-label text-label-sm">Explore</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-space-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="alerts" href="#"><span class="material-symbols-outlined">notifications_active</span><span class="font-label text-label-sm">Alerts</span></a><a aria-label="Report Sighting" class="flex items-center justify-center w-14 h-14 -mt-6 rounded-full bg-primary-container text-on-primary-container shadow-[0_4px_16px_rgba(245,158,11,0.4)] hover:bg-primary transition-transform active:scale-95" data-path="report-sighting" href="#"><span class="material-symbols-outlined text-2xl">add_alert</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-space-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="saved" href="#"><span class="material-symbols-outlined">bookmark</span><span class="font-label text-label-sm">Saved</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-space-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="profile" href="#"><span class="material-symbols-outlined">person</span><span class="font-label text-label-sm">Profile</span></a></div></nav>
+<!-- Floating AI Chat Bot Button & Overlay -->
+<button aria-label="Open WildRoute AI Assistant" class="fixed bottom-24 right-4 z-40 w-12 h-12 rounded-full bg-primary hover:bg-primary-hover text-on-primary shadow-xl flex items-center justify-center active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" id="ai-chat-fab" type="button">
+  <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">smart_toy</span>
+  <span class="absolute top-0 right-0 w-3 h-3 rounded-full bg-tertiary-container border-2 border-surface"></span>
+</button>
+<div class="hidden fixed inset-0 z-50 bg-neutral/35 backdrop-blur-[1px] flex-col justify-end p-3" id="ai-chat-overlay" role="dialog" aria-label="WildRoute AI Assistant">
+  <div class="w-full max-h-[724px] flex flex-col rounded-xl bg-surface/80 backdrop-blur-xl border border-border shadow-2xl overflow-hidden my-auto" data-stitch-vh="max-h-[724px]===max-h-[82vh]">
+    <div class="bg-primary text-on-primary px-space-md py-space-sm flex items-center justify-between gap-space-sm shrink-0">
+      <div class="flex items-center gap-space-sm min-w-0">
+        <div class="relative w-9 h-9 rounded-full bg-surface-container-lowest/15 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-on-primary text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">smart_toy</span>
+          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-tertiary-container border-2 border-primary"></span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-headline text-title-lg text-on-primary leading-tight truncate">WildRoute AI Assistant</span>
+          <span class="font-label text-label-sm text-primary-fixed truncate">Corridor Safety • Online</span>
+        </div>
+      </div>
+      <button aria-label="Close AI Assistant" class="w-9 h-9 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary flex items-center justify-center transition-colors shrink-0" id="ai-chat-close" type="button">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div class="p-space-md flex flex-col gap-space-sm overflow-y-auto max-h-72 bg-transparent" id="ai-chat-messages">
+      <div class="bg-surface-container-low/75 backdrop-blur-md border border-border-subtle rounded-xl rounded-tl-sm p-space-sm">
+        <p class="font-body text-body-sm text-on-surface">Ayubowan! Ask me about active elephant corridors, safe detours, or ranger hotlines.</p>
+      </div>
+    </div>
+    <div class="px-space-sm py-space-xs bg-surface-container-low border-t border-border-subtle flex items-center gap-1.5 overflow-x-auto shrink-0">
+      <button class="ai-prompt-chip shrink-0 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-border text-on-surface font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors" type="button">Nearest safe route?</button>
+      <button class="ai-prompt-chip shrink-0 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-border text-on-surface font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors" type="button">Elephant safety rules</button>
+      <button class="ai-prompt-chip shrink-0 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-border text-on-surface font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors" type="button">Ranger hotline</button>
+    </div>
+    <form class="p-space-sm bg-surface-container border-t border-border flex items-center gap-space-xs shrink-0" id="ai-chat-form" onsubmit="event.preventDefault();">
+      <input class="flex-1 h-10 px-3 rounded-full bg-surface-container-lowest border border-border text-on-surface placeholder:text-on-surface-variant font-body text-body-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" id="ai-chat-input" placeholder="Ask WildRoute AI..." type="text">
+      <button aria-label="Send message" class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0" type="submit">
+        <span class="material-symbols-outlined text-[18px]">send</span>
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+  (function () {
+    const fab = document.getElementById("ai-chat-fab");
+    const overlay = document.getElementById("ai-chat-overlay");
+    const closeBtn = document.getElementById("ai-chat-close");
+    const form = document.getElementById("ai-chat-form");
+    const input = document.getElementById("ai-chat-input");
+    const msgs = document.getElementById("ai-chat-messages");
+    const chips = document.querySelectorAll(".ai-prompt-chip");
+    if (!fab || !overlay) return;
+    const toggle = (open) => {
+      overlay.classList.toggle("hidden", !open);
+      overlay.classList.toggle("flex", open);
+    };
+    fab.addEventListener("click", () => toggle(true));
+    if (closeBtn) closeBtn.addEventListener("click", () => toggle(false));
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) toggle(false); });
+    const addReply = (q) => {
+      if (!q.trim() || !msgs) return;
+      const u = document.createElement("div");
+      u.className = "self-end bg-primary/85 backdrop-blur-md text-on-primary rounded-xl rounded-tr-sm px-3 py-2 max-w-[85%] font-body text-body-sm";
+      u.textContent = q;
+      msgs.appendChild(u);
+      const a = document.createElement("div");
+      a.className = "self-start bg-surface-container-low/75 backdrop-blur-md border border-border-subtle rounded-xl rounded-tl-sm px-3 py-2 max-w-[85%] font-body text-body-sm text-on-surface";
+      a.textContent = q.includes("route") ? "Take Mudumalai East Link Rd (+6 mins) — clear of elephant sightings." : q.includes("hotline") ? "Rapid Response Ranger Desk: 1926 (Toll-Free)." : "Keep 50m distance, dim headlights, and avoid honking near elephant herds.";
+      msgs.appendChild(a);
+      msgs.scrollTop = msgs.scrollHeight;
+    };
+    if (form && input) form.addEventListener("submit", () => { addReply(input.value); input.value = ""; });
+    chips.forEach((c) => c.addEventListener("click", () => addReply(c.textContent)));
+  })();
+</script></body></html>

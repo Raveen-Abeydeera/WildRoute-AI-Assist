@@ -1,136 +1,429 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_URL } from '../config/api';
 import { useNavigate } from 'react-router-dom';
+import TopHeader from '../components/TopHeader';
+import BottomNav from '../components/BottomNav';
+import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
 
 export default function Profile() {
-    const navigate = useNavigate();
-    const API_URL = import.meta.env.VITE_API_URL || 'https://wildroute-pwa.onrender.com';
-    const [profileData, setProfileData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+  const navigate = useNavigate();
+  const [profileData, setProfileData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState('');
 
-    useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const storedUser = JSON.parse(localStorage.getItem('user'));
-                if (!storedUser) return navigate('/login');
+  const savedCount = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('wildroute_saved_sightings') || '[]').length;
+    } catch {
+      return 0;
+    }
+  })();
 
-                // FIX: Check for both MongoDB's _id and the standard id
-                const userId = storedUser._id || storedUser.id;
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2200);
+  };
 
-                const res = await axios.get(`${API_URL}/api/users/${userId}`);
-                setProfileData(res.data);
-            } catch (err) {
-                console.error(err);
-                setError("Failed to load profile data");
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchProfile();
-    }, [navigate]);
+  useEffect(() => {
+    const fetchProfile = async () => {
+      let storedUser = null;
+      try {
+        storedUser = JSON.parse(localStorage.getItem('user'));
+      } catch {
+        storedUser = null;
+      }
 
-    if (loading) return <div className="h-screen bg-white dark:bg-[#0e191b] flex items-center justify-center text-gray-500 dark:text-white transition-colors">Loading Profile...</div>;
+      if (!storedUser) {
+        navigate('/login');
+        return;
+      }
 
-    // FIX: Safety net to prevent the white screen crash if data is missing
-    if (error || !profileData) return <div className="h-screen bg-white dark:bg-[#0e191b] flex items-center justify-center text-red-500 transition-colors">{error || "Data missing"}</div>;
+      if (isDemoSession()) {
+        setProfileData({
+          user: storedUser,
+          stats: { reportCount: 24, verifiedCount: 18, zonesCount: 6 },
+          recentReports: DEMO_SIGHTINGS,
+        });
+        setLoading(false);
+        return;
+      }
 
-    const { user, stats, recentReports } = profileData;
+      const userId = storedUser._id || storedUser.id;
+      try {
+        const res = await axios.get(`${API_URL}/api/users/${userId}`);
+        setProfileData(res.data);
+      } catch (err) {
+        console.error('Failed to fetch live profile, falling back to local user:', err);
+        setProfileData({
+          user: storedUser,
+          stats: { reportCount: 0, verifiedCount: 0, zonesCount: 3 },
+          recentReports: [],
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfile();
+  }, [navigate, API_URL]);
 
+  const handleLogout = () => {
+    showToast('Signing out of WildRoute...');
+    setTimeout(() => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('userInfo');
+      navigate('/login');
+    }, 450);
+  };
+
+  if (loading) {
     return (
-        <div className="min-h-screen w-full bg-gray-50 dark:bg-[#0e191b] flex flex-col text-[#1a535b] dark:text-white font-sans overflow-x-hidden transition-colors duration-300">
-
-            {/* Header */}
-            <header className="sticky top-0 z-50 flex items-center bg-white/80 dark:bg-[#0e191b]/80 backdrop-blur-md p-4 pb-2 justify-between border-b border-gray-200 dark:border-white/5">
-                <button onClick={() => navigate('/dashboard')} className="flex size-12 items-center justify-start">
-                    <span className="material-symbols-outlined cursor-pointer">arrow_back_ios</span>
-                </button>
-                <h2 className="text-lg font-bold tracking-tight flex-1 text-center">Field Profile</h2>
-                <div className="w-12"></div>
-            </header>
-
-            {/* Info */}
-            <section className="flex flex-col items-center p-6 gap-6">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="relative">
-                        {/* --- AVATAR FIX: Shows Image or Default Icon --- */}
-                        <div className="size-32 rounded-full border-4 border-gray-200 dark:border-[#1a535b]/20 p-1 bg-gray-100 dark:bg-[#1a535b]/10 flex items-center justify-center overflow-hidden">
-                            {user.profileImage ? (
-                                <img src={user.profileImage} alt="Profile" className="w-full h-full object-cover rounded-full" />
-                            ) : (
-                                <span className="material-symbols-outlined text-gray-400 dark:text-[#1a535b] text-6xl">person</span>
-                            )}
-                        </div>
-                        {/* ------------------------- */}
-                        <div className="absolute bottom-1 right-1 bg-[#1a535b] text-white p-1 rounded-full border-2 border-white dark:border-[#0e191b]">
-                            <span className="material-symbols-outlined text-xs block">verified</span>
-                        </div>
-                    </div>
-                    <div className="text-center">
-                        <h2 className="text-2xl font-bold leading-tight">{user.fullName || user.name || 'User'}</h2>
-                        <p className="text-gray-500 dark:text-[#9bbbbf] font-medium">Field {user.role} • Zone A</p>
-                        <p className="text-gray-400 dark:text-[#9bbbbf]/60 text-xs mt-1 uppercase tracking-widest">Points: <span className="text-[#0bda54] font-bold">{user.points || 0}</span></p>
-                    </div>
-                </div>
-
-                <div className="flex w-full gap-3">
-                    <button
-                        onClick={() => navigate('/edit-profile')}
-                        className="flex-1 h-12 rounded-xl bg-gray-200 dark:bg-[#2a3f41] font-bold text-sm text-gray-700 dark:text-white"
-                    >
-                        Edit Profile
-                    </button>
-                    <button onClick={() => navigate('/settings')} className="flex-1 h-12 rounded-xl bg-[#1a535b] text-white font-bold text-sm shadow-lg">Settings</button>
-                </div>
-            </section>
-
-            {/* Stats */}
-            <section className="px-4 py-2">
-                <div className="grid grid-cols-3 gap-3">
-                    {[{ l: 'Reports', v: stats.reportCount }, { l: 'Verified', v: stats.verifiedCount }, { l: 'Zones', v: stats.zonesCount }].map((s, i) => (
-                        <div key={i} className="flex flex-col gap-1 rounded-xl bg-white dark:bg-[#1a535b]/10 border border-gray-200 dark:border-white/5 p-4 items-center text-center shadow-sm">
-                            <p className="text-2xl font-black">{s.v}</p>
-                            <p className="text-gray-400 dark:text-[#9bbbbf] text-[10px] uppercase font-bold tracking-widest">{s.l}</p>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            {/* Reports */}
-            <section className="mt-4 pb-24 px-4 flex flex-col gap-3">
-                <h3 className="text-xs font-black tracking-[0.2em] uppercase px-2 text-gray-400">My Recent Reports</h3>
-                {recentReports.length === 0 ? <p className="text-center opacity-50 text-sm py-4">No reports yet.</p> : recentReports.map((report) => (
-                    <div key={report._id} className="flex items-center gap-4 bg-white dark:bg-white/5 p-3 rounded-2xl border border-gray-200 dark:border-[#1a535b]/5 shadow-sm">
-                        {/* Image or Map Icon */}
-                        <div className="size-16 rounded-xl bg-gray-100 dark:bg-[#1a535b]/20 flex items-center justify-center shrink-0 overflow-hidden border border-gray-200 dark:border-white/5">
-                            {report.imageUrl ? (
-                                <img
-                                    src={report.imageUrl}
-                                    alt="Sighting Evidence"
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                <span className="material-symbols-outlined text-gray-400 dark:text-[#9bbbbf]">map</span>
-                            )}
-                        </div>
-                        <div className="flex flex-col justify-center overflow-hidden">
-                            <div className="flex items-center justify-between mb-0.5">
-                                <p className="font-bold text-sm truncate w-40">{report.description || 'Elephant Sighting'}</p>
-                                <span className="bg-[#0bda54]/10 text-[#0bda54] text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">{report.status === 'verified' ? 'Verified' : 'Pending'}</span>
-                            </div>
-                            <p className="text-xs opacity-60 mb-1 truncate">Status: {report.status}</p>
-                        </div>
-                    </div>
-                ))}
-            </section>
-
-            {/* Bottom Nav */}
-            <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-[360px] h-16 bg-white/90 dark:bg-[#0e191b]/90 backdrop-blur-xl rounded-2xl border border-gray-200 dark:border-white/10 flex items-center justify-around px-6 shadow-2xl z-[100]">
-                <button onClick={() => navigate('/dashboard')} className="text-gray-400 dark:text-white/50 hover:text-[#1a535b] dark:hover:text-white"><span className="material-symbols-outlined">explore</span></button>
-                <button onClick={() => navigate('/alerts')} className="text-gray-400 dark:text-white/50 hover:text-[#1a535b] dark:hover:text-white"><span className="material-symbols-outlined">notifications</span></button>
-                <button onClick={() => navigate('/report')} className="text-gray-400 dark:text-white/50 hover:text-[#1a535b] dark:hover:text-white"><span className="material-symbols-outlined">add_circle</span></button>
-                <button className="text-[#1a535b] dark:text-white scale-110"><span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>person</span></button>
-            </nav>
+      <div className="min-h-screen w-full bg-surface text-on-surface flex flex-col">
+        <TopHeader title="Profile" variant="tab" />
+        <div className="flex-1 flex flex-col items-center justify-center pt-16 gap-3">
+          <span className="material-symbols-outlined text-4xl text-primary animate-spin">
+            progress_activity
+          </span>
+          <span className="font-label text-label-md uppercase text-on-surface-variant">
+            Loading Field Profile...
+          </span>
         </div>
+        <BottomNav />
+      </div>
     );
+  }
+
+  const user = profileData?.user || {};
+  const stats = profileData?.stats || { reportCount: 0, verifiedCount: 0, zonesCount: 0 };
+  const recentReports = profileData?.recentReports || [];
+  const displayName = user.fullName || user.name || 'WildRoute Explorer';
+  const isRanger = user.role === 'ranger';
+
+  return (
+    <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
+      <TopHeader title="Profile" variant="tab" />
+
+      <main className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1">
+        <div className="flex flex-col w-full max-w-2xl mx-auto px-margin py-space-md gap-space-md">
+          {/* Profile Identity & Stats Card */}
+          <section className="relative overflow-hidden rounded-2xl bg-surface-container p-space-md shadow-md border border-border-subtle/60">
+            <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
+
+            <div className="flex items-center gap-space-md relative z-10">
+              <div className="relative shrink-0">
+                <div className="w-16 h-16 rounded-full overflow-hidden shadow-md bg-surface-container-high flex items-center justify-center border-2 border-surface">
+                  {user.profileImage ? (
+                    <img
+                      src={user.profileImage}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-headline text-headline-md text-primary">
+                      {displayName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shadow-sm border border-surface"
+                  title="Verified Contributor"
+                >
+                  <span
+                    className="material-symbols-outlined text-[13px]"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                  >
+                    verified
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex flex-col min-w-0 flex-1">
+                <h2 className="font-headline text-headline-md text-on-surface uppercase tracking-tight truncate">
+                  {displayName}
+                </h2>
+                <div className="mt-1 inline-flex items-center gap-1.5 self-start px-space-sm py-0.5 rounded-lg bg-surface-container-high text-primary max-w-full">
+                  <span
+                    className="material-symbols-outlined text-[14px] shrink-0"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                  >
+                    shield_person
+                  </span>
+                  <span className="font-label text-label-sm uppercase tracking-wider truncate">
+                    {isRanger
+                      ? 'Verified Wildlife Ranger'
+                      : `Verified Contributor • ${user.points || 0} pts`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-space-sm mt-space-md bg-surface-container-low/80 rounded-xl p-space-sm border border-border-subtle/50">
+              <div className="flex flex-col items-center text-center min-w-0">
+                <span className="font-headline text-headline-md text-primary tabular-nums">
+                  {stats.reportCount ?? 0}
+                </span>
+                <span className="font-label text-label-sm text-on-surface-variant leading-tight mt-0.5">
+                  Reports Submitted
+                </span>
+              </div>
+              <div className="flex flex-col items-center text-center min-w-0">
+                <span className="font-headline text-headline-md text-secondary tabular-nums">
+                  {stats.verifiedCount ?? 0}
+                </span>
+                <span className="font-label text-label-sm text-on-surface-variant leading-tight mt-0.5">
+                  Alerts Confirmed
+                </span>
+              </div>
+              <div className="flex flex-col items-center text-center min-w-0">
+                <span className="font-headline text-headline-md text-on-surface tabular-nums">
+                  {stats.zonesCount ?? savedCount}
+                </span>
+                <span className="font-label text-label-sm text-on-surface-variant leading-tight mt-0.5">
+                  Saved Zones
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Ranger Dashboard Quick Switch Banner */}
+          {isRanger && (
+            <button
+              type="button"
+              onClick={() => navigate('/ranger-dashboard')}
+              className="group relative w-full overflow-hidden rounded-2xl bg-secondary-container hover:bg-primary text-on-secondary-container p-space-md shadow-md text-left transition-all active:scale-[0.98]"
+            >
+              <div className="flex items-center justify-between gap-space-md relative z-10">
+                <div className="flex items-center gap-space-md min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined text-2xl"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      radar
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-secondary-fixed truncate">
+                      Ranger Dashboard
+                    </span>
+                    <span className="font-body text-body-sm text-on-secondary-container/90 truncate">
+                      Switch to live corridor telemetry &amp; triage logs
+                    </span>
+                  </div>
+                </div>
+                <span className="material-symbols-outlined text-secondary-fixed transition-transform group-hover:translate-x-1 shrink-0">
+                  arrow_forward
+                </span>
+              </div>
+            </button>
+          )}
+
+          {/* Account & Activity List */}
+          <section className="flex flex-col gap-space-sm">
+            <span className="font-label text-label-md text-on-surface-variant uppercase tracking-wider px-space-xs">
+              Account &amp; Activity
+            </span>
+            <div className="flex flex-col rounded-2xl bg-surface-container overflow-hidden shadow-sm border border-border-subtle/60 divide-y divide-border-subtle/50">
+              <button
+                type="button"
+                onClick={() => navigate('/edit-profile')}
+                className="flex items-center justify-between p-space-md hover:bg-surface-container-high transition-colors text-left"
+              >
+                <div className="flex items-center gap-space-md min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px]">person_edit</span>
+                  </span>
+                  <span className="font-body text-body-lg text-on-surface truncate">
+                    Edit Profile
+                  </span>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                  chevron_right
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/saved')}
+                className="flex items-center justify-between p-space-md hover:bg-surface-container-high transition-colors text-left"
+              >
+                <div className="flex items-center gap-space-md min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined text-[20px]"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      bookmark
+                    </span>
+                  </span>
+                  <span className="font-body text-body-lg text-on-surface truncate">
+                    Saved Sightings
+                  </span>
+                </div>
+                <div className="flex items-center gap-space-xs shrink-0">
+                  <span className="px-2 py-0.5 rounded-lg bg-surface-container-highest text-primary font-label text-label-sm">
+                    {savedCount}
+                  </span>
+                  <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                    chevron_right
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                className="flex items-center justify-between p-space-md hover:bg-surface-container-high transition-colors text-left"
+              >
+                <div className="flex items-center gap-space-md min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px]">settings</span>
+                  </span>
+                  <span className="font-body text-body-lg text-on-surface truncate">Settings</span>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                  chevron_right
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* My Recent Reports (when available from backend) */}
+          {recentReports.length > 0 && (
+            <section className="flex flex-col gap-space-sm">
+              <span className="font-label text-label-md text-on-surface-variant uppercase tracking-wider px-space-xs">
+                My Recent Reports
+              </span>
+              <div className="flex flex-col gap-space-sm">
+                {recentReports.slice(0, 4).map((report) => (
+                  <article
+                    key={report._id}
+                    onClick={() => navigate(`/sighting/${report._id}`)}
+                    className="flex items-center gap-space-md bg-surface-container p-space-sm rounded-2xl border border-border-subtle/60 shadow-xs cursor-pointer hover:bg-surface-container-high transition-colors"
+                  >
+                    <div className="w-14 h-14 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden">
+                      {report.imageUrl ? (
+                        <img
+                          src={report.imageUrl}
+                          alt="Report evidence"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="material-symbols-outlined text-primary">pets</span>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-title text-title-md text-on-surface truncate">
+                          {report.description?.split('Notes:')[1]?.trim() ||
+                            report.description ||
+                            'Elephant Sighting'}
+                        </p>
+                        <span
+                          className={`px-2 py-0.5 rounded font-label text-label-sm uppercase shrink-0 ${
+                            report.status === 'verified'
+                              ? 'bg-secondary-container text-on-secondary-container'
+                              : 'bg-tertiary-container text-on-tertiary-container'
+                          }`}
+                        >
+                          {report.status || 'pending'}
+                        </span>
+                      </div>
+                      <p className="font-body text-body-sm text-on-surface-variant truncate mt-0.5">
+                        Tap to view full corridor report
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Information & Legal */}
+          <section className="flex flex-col gap-space-sm">
+            <span className="font-label text-label-md text-on-surface-variant uppercase tracking-wider px-space-xs">
+              Information &amp; Legal
+            </span>
+            <div className="flex flex-col rounded-2xl bg-surface-container overflow-hidden shadow-sm border border-border-subtle/60 divide-y divide-border-subtle/50">
+              <button
+                type="button"
+                onClick={() => navigate('/about')}
+                className="flex items-center justify-between p-space-md hover:bg-surface-container-high transition-colors text-left"
+              >
+                <div className="flex items-center gap-space-md min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-surface-container-high text-secondary flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px]">info</span>
+                  </span>
+                  <span className="font-body text-body-lg text-on-surface truncate">
+                    About WildRoute
+                  </span>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                  chevron_right
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/privacy')}
+                className="flex items-center justify-between p-space-md hover:bg-surface-container-high transition-colors text-left"
+              >
+                <div className="flex items-center gap-space-md min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px]">policy</span>
+                  </span>
+                  <span className="font-body text-body-lg text-on-surface truncate">
+                    Privacy Policy
+                  </span>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                  chevron_right
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/terms')}
+                className="flex items-center justify-between p-space-md hover:bg-surface-container-high transition-colors text-left"
+              >
+                <div className="flex items-center gap-space-md min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px]">gavel</span>
+                  </span>
+                  <span className="font-body text-body-lg text-on-surface truncate">
+                    Terms of Service
+                  </span>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                  chevron_right
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* Logout Button */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full min-h-[48px] rounded-xl bg-error-container text-on-error-container px-space-md py-space-sm flex items-center justify-center gap-space-sm shadow-sm hover:opacity-95 transition-transform active:scale-[0.98]"
+          >
+            <span className="material-symbols-outlined text-[20px]">logout</span>
+            <span className="font-label text-label-lg uppercase tracking-wider">Log Out</span>
+          </button>
+        </div>
+      </main>
+
+      {toast && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[1000] bg-inverse-surface text-inverse-on-surface px-space-md py-space-sm rounded-full shadow-xl flex items-center gap-2">
+          <span className="material-symbols-outlined text-inverse-primary text-[18px]">info</span>
+          <span className="font-body text-body-sm whitespace-nowrap">{toast}</span>
+        </div>
+      )}
+
+      <BottomNav />
+      <AiAssistantOverlay hasBottomNav={true} />
+    </div>
+  );
 }

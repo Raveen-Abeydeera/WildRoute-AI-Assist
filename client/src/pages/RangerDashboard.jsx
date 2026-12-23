@@ -1,460 +1,609 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../config/api';
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import TopHeader from '../components/TopHeader';
+import AiAssistantOverlay from '../components/AiAssistantOverlay';
 import ElephantAnalyticsChart from '../components/ElephantAnalyticsChart';
 import PeakConflictHoursChart from '../components/PeakConflictHoursChart';
 import DangerousRoutesChart from '../components/DangerousRoutesChart';
+import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
 
-// Fix Default Leaflet Icons
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-let DefaultIcon = L.icon({
-    iconUrl: icon,
-    shadowUrl: iconShadow,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41]
+const DefaultIcon = L.icon({
+  iconUrl: icon,
+  shadowUrl: iconShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
 });
 L.Marker.prototype.options.icon = DefaultIcon;
 
-// Custom Tactical Icon (Orange for Pending, Red for Verified)
 const getSightingIcon = (status) => {
-    const isVerified = status === 'verified';
-    return new L.DivIcon({
-        className: 'sighting-marker',
-        html: `<div class="w-6 h-6 ${isVerified ? 'bg-red-600' : 'bg-orange-500'} rounded-full border-2 border-white shadow-[0_0_15px_${isVerified ? 'rgba(239,68,68,0.8)' : 'rgba(249,115,22,0.8)'}] flex items-center justify-center text-white text-[10px] font-bold ${isVerified ? '' : 'animate-pulse'}">!</div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-    });
+  const isVerified = status === 'verified';
+  const bg = isVerified ? '#BA1A1A' : '#1C6758';
+  return new L.DivIcon({
+    className: 'ranger-sighting-marker',
+    html: `<div style="width:28px;height:28px;border-radius:9999px;background:${bg};border:2px solid #FFFFFF;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">!</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+  });
+};
+
+const formatTimeAgo = (dateStr) => {
+  if (!dateStr) return 'Just now';
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  return `${Math.floor(mins / 60)}h ago`;
 };
 
 export default function RangerDashboard() {
-    const navigate = useNavigate();
-    const API_URL = import.meta.env.VITE_API_URL || 'https://wildroute-pwa.onrender.com';
-    const [rangerName, setRangerName] = useState('');
-    const [pendingReports, setPendingReports] = useState([]);
-    const [mapSightings, setMapSightings] = useState([]); // NEW: State for the Map
-    const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('triage');
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        const userString = localStorage.getItem('user') || localStorage.getItem('userInfo');
-        if (!userString) return navigate('/login');
+  const [rangerName, setRangerName] = useState('Officer');
+  const [isOnDuty, setIsOnDuty] = useState(true);
+  const [activeView, setActiveView] = useState('overview'); // 'overview' | 'map'
+  const [pendingReports, setPendingReports] = useState([]);
+  const [mapSightings, setMapSightings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState('');
 
-        const parsedUser = JSON.parse(userString);
-        if (parsedUser.role !== 'ranger') return navigate('/dashboard');
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2500);
+  };
 
-        setRangerName(parsedUser.fullName || parsedUser.name || 'Officer');
-        fetchPendingReports();
-        fetchMapSightings(); // NEW: Fetch map data on load
-    }, [navigate]);
+  const fetchPendingReports = useCallback(async () => {
+    if (isDemoSession()) {
+      setPendingReports(DEMO_SIGHTINGS.filter((s) => s.status === 'pending'));
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_URL}/api/sightings/pending`);
+      if (res.ok) {
+        const data = await res.json();
+        setPendingReports(Array.isArray(data) ? data : []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch pending reports:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [API_URL]);
 
-    const fetchPendingReports = async () => {
-        try {
-            const res = await fetch(`${API_URL}/api/sightings/pending`);
-            if (res.ok) {
-                const data = await res.json();
-                setPendingReports(data);
-            }
-        } catch (error) {
-            console.error("Failed to fetch pending reports:", error);
-        } finally {
-            setLoading(false);
+  const fetchMapSightings = useCallback(async () => {
+    if (isDemoSession()) {
+      setMapSightings(DEMO_SIGHTINGS);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_URL}/api/sightings`);
+      if (res.ok) {
+        const data = await res.json();
+        setMapSightings(Array.isArray(data) ? data : []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch map sightings:', error);
+    }
+  }, [API_URL]);
+
+  useEffect(() => {
+    const userString = localStorage.getItem('user') || localStorage.getItem('userInfo');
+    if (!userString) {
+      navigate('/login');
+      return;
+    }
+
+    const parsedUser = JSON.parse(userString);
+    if (parsedUser.role !== 'ranger') {
+      navigate('/dashboard');
+      return;
+    }
+
+    setRangerName(parsedUser.fullName || parsedUser.name || 'Officer');
+    fetchPendingReports();
+    fetchMapSightings();
+  }, [navigate, fetchPendingReports, fetchMapSightings]);
+
+  const handleVerifyStatus = async (sightingId, newStatus, toastLabel) => {
+    if (isDemoSession()) {
+      setPendingReports((prev) => prev.filter((r) => r._id !== sightingId));
+      setMapSightings((prev) =>
+        newStatus === 'rejected'
+          ? prev.filter((r) => r._id !== sightingId)
+          : prev.map((r) => (r._id === sightingId ? { ...r, status: newStatus } : r))
+      );
+      showToast(toastLabel || `Sighting ${newStatus}`);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_URL}/api/sightings/${sightingId}/verify`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      if (res.ok) {
+        setPendingReports((prev) => prev.filter((r) => r._id !== sightingId));
+        setMapSightings((prev) => {
+          if (newStatus === 'rejected') {
+            return prev.filter((r) => r._id !== sightingId);
+          }
+          return prev.map((r) => (r._id === sightingId ? { ...r, status: newStatus } : r));
+        });
+        showToast(toastLabel || `Sighting ${newStatus}`);
+      } else {
+        showToast('Failed to update sighting status.');
+      }
+    } catch (error) {
+      console.error('Network Error:', error);
+      showToast('Network error updating report.');
+    }
+  };
+
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to sign out of the Ranger Portal?')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('userInfo');
+      navigate('/login');
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
+      <TopHeader
+        title="Ranger Dashboard"
+        variant="stack"
+        onBack={() => navigate('/dashboard')}
+        rightAction={
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Sign Out"
+            className="w-10 h-10 rounded-full bg-error-container text-on-error-container flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <span className="material-symbols-outlined text-[20px]">logout</span>
+          </button>
         }
-    };
+      />
 
-    // NEW: Fetch all active sightings (Pending + Verified) for the Tactical Map
-    const fetchMapSightings = async () => {
-        try {
-            // This endpoint gets everything active within the last 4 hours
-            const res = await fetch(`${API_URL}/api/sightings`);
-            if (res.ok) {
-                const data = await res.json();
-                setMapSightings(data);
-            }
-        } catch (error) {
-            console.error("Failed to fetch map sightings:", error);
-        }
-    };
-
-    const handleVerifyStatus = async (sightingId, newStatus) => {
-        try {
-            const res = await fetch(`${API_URL}/api/sightings/${sightingId}/verify`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: newStatus })
-            });
-
-            if (res.ok) {
-                // 1. Always remove it from the Triage list so it clears the queue
-                setPendingReports((prev) => prev.filter((report) => report._id !== sightingId));
-
-                // 2. Safely update the Tactical Map list
-                setMapSightings((prev) => {
-                    if (newStatus === 'rejected') {
-                        // If rejected, remove it entirely from the map
-                        return prev.filter(report => report._id !== sightingId);
-                    }
-                    // If verified, keep it on the map but change its status to 'verified'
-                    return prev.map(report => report._id === sightingId ? { ...report, status: newStatus } : report);
-                });
-            } else {
-                alert("Failed to update sighting status.");
-            }
-        } catch (error) {
-            console.error("Network Error:", error);
-        }
-    };
-
-    const handleLogout = () => {
-        const confirmLogout = window.confirm("Are you sure you want to sign out of the Ranger Portal?");
-        if (confirmLogout) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            localStorage.removeItem('userInfo');
-            navigate('/login');
-        }
-    };
-
-    // --- SUB-COMPONENTS FOR TABS --- //
-
-    const RenderTriage = () => (
-        <div className="space-y-5 pb-24 overflow-y-auto">
-            {loading ? (
-                <div className="flex justify-center py-10">
-                    <div className="w-8 h-8 border-4 border-[#2ECC71] border-t-transparent rounded-full animate-spin"></div>
+      <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
+        <div className="flex flex-col w-full max-w-2xl mx-auto px-margin pb-space-xl gap-space-lg">
+          {/* Ranger Duty Banner & Action */}
+          <section className="flex flex-col gap-space-sm pt-space-md">
+            <div className="flex items-center justify-between gap-space-sm bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60">
+              <div className="flex items-center gap-space-sm min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                  >
+                    shield_person
+                  </span>
                 </div>
-            ) : pendingReports.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 opacity-50">
-                    <span className="material-symbols-outlined text-6xl mb-4">check_circle</span>
-                    <p className="text-lg font-bold tracking-widest uppercase text-[#95A5A6]">Queue Clear</p>
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-space-xs">
+                    <span className="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-label text-label-sm uppercase tracking-wider">
+                      Wildlife Ranger
+                    </span>
+                  </div>
+                  <span
+                    className={`font-body text-body-sm truncate mt-0.5 ${
+                      isOnDuty ? 'text-secondary font-medium' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    {isOnDuty ? `On Duty • ${rangerName}` : `Standby • ${rangerName}`}
+                  </span>
                 </div>
-            ) : (
-                pendingReports.map((report, index) => {
-                    // Simulating Priority/Trust visually for the demo
-                    const isCritical = index === 0;
-                    const trustScore = report.user?.points || Math.floor(Math.random() * 500) + 50;
+              </div>
 
-                    return (
-                        <article key={report._id} className="bg-[#1E272E] rounded-2xl overflow-hidden shadow-lg border border-[#2C3E50]/50 flex flex-col group">
-                            {/* Image Header */}
-                            <div className="relative h-48 w-full bg-[#2C3E50]">
-                                {report.imageUrl ? (
-                                    <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${report.imageUrl})` }}></div>
-                                ) : (
-                                    <div className="absolute inset-0 flex items-center justify-center bg-[#1E272E]">
-                                        <span className="material-symbols-outlined text-6xl text-[#2C3E50]">landscape</span>
-                                    </div>
-                                )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#1E272E] to-transparent opacity-90"></div>
-
-                                {/* Badges */}
-                                {isCritical && (
-                                    <div className="absolute top-3 left-3 bg-[#E74C3C]/20 backdrop-blur-md border border-[#E74C3C]/30 text-[#E74C3C] px-3 py-1 rounded-full flex items-center gap-1.5">
-                                        <span className="w-2 h-2 rounded-full bg-[#E74C3C] animate-pulse"></span>
-                                        <span className="text-xs font-bold uppercase tracking-wider">Critical</span>
-                                    </div>
-                                )}
-
-                                <div className="absolute top-3 right-3 bg-black/40 backdrop-blur-md border border-white/10 text-white px-3 py-1.5 rounded-full flex items-center gap-2">
-                                    <span className={`material-symbols-outlined text-[18px] ${trustScore > 300 ? 'text-[#2ECC71]' : 'text-[#f39c12]'}`}>verified_user</span>
-                                    <div className="flex flex-col leading-none">
-                                        {/* UPDATED: Changed from .name to .fullName */}
-                                        <span className="text-[10px] text-[#95A5A6] uppercase">{report.user?.fullName || 'Scout'}</span>
-                                        <span className="text-xs font-bold">{trustScore} pts</span>
-                                    </div>
-                                </div>
-
-                                <div className="absolute bottom-3 left-4 right-4">
-                                    <h2 className="text-xl font-bold text-white mb-0.5">{report.description || 'Sighting Report'}</h2>
-                                    <p className="text-sm text-[#95A5A6] flex items-center gap-1">
-                                        <span className="material-symbols-outlined text-[16px]">schedule</span>
-                                        {new Date(report.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • App
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Details Body */}
-                            <div className="p-4 space-y-4">
-                                <div className="flex gap-3">
-                                    <div className="flex-1 space-y-1">
-                                        <div className="flex items-start gap-2 text-sm text-[#95A5A6]">
-                                            <span className="material-symbols-outlined text-[18px] mt-0.5 shrink-0 text-[#2ECC71]">location_on</span>
-                                            <span className="leading-snug">Pending Location Validation</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-xs font-mono text-[#95A5A6] pl-6">
-                                            <span className="bg-[#2C3E50] px-1.5 py-0.5 rounded text-[#2ECC71]">Lat: {report.location?.coordinates[1]?.toFixed(4)}</span>
-                                            <span className="bg-[#2C3E50] px-1.5 py-0.5 rounded text-[#2ECC71]">Long: {report.location?.coordinates[0]?.toFixed(4)}</span>
-                                        </div>
-                                    </div>
-                                    <div className="w-16 h-16 rounded-lg bg-[#2C3E50] shrink-0 flex items-center justify-center border border-white/10">
-                                        <span className="material-symbols-outlined text-[#95A5A6]">map</span>
-                                    </div>
-                                </div>
-
-                                {/* --- NEW: Contact Reporter Row --- */}
-                                {report.user?.phone && (
-                                    <div className="flex items-center justify-between bg-[#2C3E50]/30 p-3 rounded-xl border border-[#2C3E50]/50">
-                                        <div className="flex items-center gap-3">
-                                            <span className="material-symbols-outlined text-[#3498DB]">phone_in_talk</span>
-                                            <div className="flex flex-col">
-                                                <span className="text-xs text-[#95A5A6] uppercase font-bold tracking-wider">Contact Reporter</span>
-                                                <span className="text-sm font-bold text-[#ECF0F1]">{report.user.phone}</span>
-                                            </div>
-                                        </div>
-                                        <a href={`tel:${report.user.phone}`} className="bg-[#3498DB]/20 text-[#3498DB] px-4 py-2 rounded-lg text-xs font-bold hover:bg-[#3498DB] hover:text-white transition-colors border border-[#3498DB]/30">
-                                            CALL NOW
-                                        </a>
-                                    </div>
-                                )}
-                                {/* -------------------------------- */}
-
-                                <div className="h-px bg-[#2C3E50] w-full"></div>
-
-                                {/* Actions */}
-                                <div className="flex items-center gap-3">
-                                    <button
-                                        onClick={() => handleVerifyStatus(report._id, 'verified')}
-                                        className="h-12 flex-1 bg-[#2ECC71] hover:opacity-90 text-[#121212] font-bold rounded-xl flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
-                                    >
-                                        <span className="material-symbols-outlined filled">check_circle</span>
-                                        VERIFY
-                                    </button>
-                                    <button
-                                        onClick={() => handleVerifyStatus(report._id, 'rejected')}
-                                        className="h-12 flex-1 bg-[#2C3E50] hover:opacity-80 text-[#E74C3C] border border-[#E74C3C]/20 font-bold rounded-xl flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
-                                    >
-                                        <span className="material-symbols-outlined">cancel</span>
-                                        REJECT
-                                    </button>
-                                </div>
-                            </div>
-                        </article>
-                    );
-                })
-            )}
-        </div>
-    );
-
-    const RenderMap = () => (
-        <div className="h-[calc(100vh-160px)] w-full rounded-2xl overflow-hidden border border-[#2C3E50] relative z-0 shadow-lg">
-            <MapContainer
-                center={[7.8731, 80.7718]}
-                zoom={7}
-                className="w-full h-full"
-                zoomControl={false}
-            >
-                <TileLayer
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    attribution='&copy; OpenStreetMap'
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isOnDuty}
+                onClick={() => {
+                  setIsOnDuty((prev) => {
+                    const next = !prev;
+                    showToast(`Duty status: ${next ? 'Active' : 'Standby'}`);
+                    return next;
+                  });
+                }}
+                className="flex items-center gap-2 bg-surface-container-high px-3 py-2 rounded-full shrink-0 transition-colors"
+              >
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    isOnDuty ? 'bg-secondary animate-pulse' : 'bg-on-surface-variant'
+                  }`}
                 />
+                <span className="font-label text-label-sm text-on-surface uppercase">
+                  {isOnDuty ? 'Active' : 'Standby'}
+                </span>
+              </button>
+            </div>
 
-                {mapSightings.map(report => {
-                    if (!report.location || !report.location.coordinates) return null;
+            {/* View Switcher + Add Risk Zone */}
+            <div className="grid grid-cols-2 gap-space-sm">
+              <button
+                type="button"
+                onClick={() => setActiveView(activeView === 'overview' ? 'map' : 'overview')}
+                className="h-12 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl flex items-center justify-center gap-space-xs font-label text-label-md uppercase tracking-wide shadow-xs active:scale-[0.98] transition-all"
+              >
+                <span className="material-symbols-outlined text-primary">
+                  {activeView === 'overview' ? 'map' : 'dashboard'}
+                </span>
+                <span>{activeView === 'overview' ? 'Tactical Map' : 'Analytics & Queue'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/report')}
+                className="h-12 bg-primary-container hover:bg-primary-hover text-on-primary-container rounded-xl flex items-center justify-center gap-space-xs font-label text-label-md uppercase tracking-wide shadow-md active:scale-[0.98] transition-all"
+              >
+                <span className="material-symbols-outlined">add_location_alt</span>
+                <span>+ Log Risk Zone</span>
+              </button>
+            </div>
+          </section>
+
+          {activeView === 'map' ? (
+            /* Tactical Live Map View */
+            <section className="flex flex-col gap-space-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-wide">
+                  Tactical Live Map
+                </h2>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase">
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                  {mapSightings.length} Active
+                </span>
+              </div>
+
+              <div className="h-[62vh] w-full rounded-2xl overflow-hidden border border-border shadow-xl relative z-0">
+                <MapContainer
+                  center={[7.8731, 80.7718]}
+                  zoom={7}
+                  className="w-full h-full"
+                  zoomControl={false}
+                >
+                  <TileLayer
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    attribution="&copy; OpenStreetMap"
+                  />
+                  {mapSightings.map((report) => {
+                    if (!report.location?.coordinates) return null;
                     const [lng, lat] = report.location.coordinates;
                     const isVerified = report.status === 'verified';
-
-                    // --- PARSING LOGIC FOR POPUP ---
-                    // Safely extract Count, Behavior, and Notes from the saved string
-                    let countStr = "Unknown";
-                    let behaviorStr = "Unknown";
-                    let notesStr = report.description || "No additional notes provided.";
-
-                    if (report.description && report.description.includes('|')) {
-                        const parts = report.description.split('|').map(p => p.trim());
-                        parts.forEach(part => {
-                            if (part.startsWith('Count:')) countStr = part.replace('Count:', '').trim();
-                            else if (part.startsWith('Behavior:')) behaviorStr = part.replace('Behavior:', '').trim();
-                            else if (part.startsWith('Notes:')) notesStr = part.replace('Notes:', '').trim();
-                        });
-                    }
-                    // -------------------------------
-
                     return (
-                        <Marker key={`map-${report._id}`} position={[lat, lng]} icon={getSightingIcon(report.status)}>
-                            <Popup className="tactical-popup">
-                                <div className="text-black flex flex-col min-w-[200px] max-w-[250px] p-1">
-
-                                    {/* 1. Sighting Image */}
-                                    {report.imageUrl && (
-                                        <img src={report.imageUrl} alt="Evidence" className="w-full h-28 object-cover rounded-md mb-2 bg-gray-200 border border-gray-300 shadow-sm" />
-                                    )}
-
-                                    {/* 2. Reporter Details */}
-                                    <div className="bg-gray-100 p-2 rounded-md mb-2 border border-gray-200">
-                                        <p className="text-xs text-gray-800 font-bold flex items-center gap-1.5">
-                                            <span className="material-symbols-outlined text-[14px] text-gray-500">person</span>
-                                            {report.user?.fullName || 'Anonymous Scout'}
-                                        </p>
-                                        {report.user?.phone && (
-                                            <a href={`tel:${report.user.phone}`} className="text-xs text-[#3498DB] font-bold mt-1 flex items-center gap-1.5 hover:underline w-max">
-                                                <span className="material-symbols-outlined text-[14px]">phone_in_talk</span>
-                                                {report.user.phone}
-                                            </a>
-                                        )}
-                                    </div>
-
-                                    {/* 3. Elephant Data Grid */}
-                                    <div className="grid grid-cols-2 gap-2 mb-2">
-                                        <div className="bg-orange-50 p-1.5 rounded border border-orange-100">
-                                            <span className="text-[9px] uppercase text-orange-600 font-bold block mb-0.5 tracking-wider">Count</span>
-                                            <span className="text-xs font-bold text-gray-800">{countStr}</span>
-                                        </div>
-                                        <div className="bg-orange-50 p-1.5 rounded border border-orange-100">
-                                            <span className="text-[9px] uppercase text-orange-600 font-bold block mb-0.5 tracking-wider">Behavior</span>
-                                            <span className="text-xs font-bold text-gray-800">{behaviorStr}</span>
-                                        </div>
-                                    </div>
-
-                                    {/* 4. Notes Section */}
-                                    <div className="mb-3">
-                                        <span className="text-[9px] uppercase text-gray-500 font-bold block mb-0.5 tracking-wider">Notes / Description</span>
-                                        <p className="text-xs text-gray-700 leading-snug">{notesStr}</p>
-                                    </div>
-
-                                    {/* 5. Status Badge */}
-                                    {isVerified ? (
-                                        <div className="flex items-center justify-center gap-1 bg-green-100 text-green-700 py-1.5 rounded border border-green-300 mb-1 shadow-sm">
-                                            <span className="material-symbols-outlined text-[14px]">verified_user</span>
-                                            <span className="text-[10px] font-bold uppercase tracking-wide">Verified Active</span>
-                                        </div>
-                                    ) : (
-                                        <div className="flex items-center justify-center gap-1 bg-orange-100 text-orange-700 py-1.5 rounded border border-orange-300 mb-1 shadow-sm">
-                                            <span className="material-symbols-outlined text-[14px]">pending_actions</span>
-                                            <span className="text-[10px] font-bold uppercase tracking-wide">Pending Verification</span>
-                                        </div>
-                                    )}
-
-                                    {/* 6. Action Buttons (Only if Pending) */}
-                                    {report.status === 'pending' && (
-                                        <div className="flex gap-2 w-full mt-2">
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); handleVerifyStatus(report._id, 'verified'); }}
-                                                className="flex-1 bg-[#2ECC71] text-[#121212] text-[10px] font-bold py-2.5 rounded shadow-sm hover:bg-[#27ae60] transition-colors"
-                                            >
-                                                VERIFY
-                                            </button>
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); handleVerifyStatus(report._id, 'rejected'); }}
-                                                className="flex-1 bg-[#E74C3C] text-white text-[10px] font-bold py-2.5 rounded shadow-sm hover:bg-[#c0392b] transition-colors"
-                                            >
-                                                REJECT
-                                            </button>
-                                        </div>
-                                    )}
+                      <React.Fragment key={report._id}>
+                        <Marker position={[lat, lng]} icon={getSightingIcon(report.status)}>
+                          <Popup>
+                            <div className="flex flex-col gap-2 min-w-[200px] p-1 font-body">
+                              {report.imageUrl && (
+                                <img
+                                  src={report.imageUrl}
+                                  alt="Evidence"
+                                  className="w-full h-24 object-cover rounded-lg"
+                                />
+                              )}
+                              <p className="font-title text-title-md text-on-surface">
+                                {report.user?.fullName || 'Community Scout'}
+                              </p>
+                              <p className="text-body-sm text-on-surface-variant">
+                                {report.description || 'Elephant sighting report'}
+                              </p>
+                              {report.user?.phone && (
+                                <a
+                                  href={`tel:${report.user.phone}`}
+                                  className="text-label-md text-primary font-semibold flex items-center gap-1"
+                                >
+                                  <span className="material-symbols-outlined text-sm">call</span>
+                                  {report.user.phone}
+                                </a>
+                              )}
+                              {report.status === 'pending' && (
+                                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleVerifyStatus(report._id, 'verified', 'Sighting Verified')
+                                    }
+                                    className="py-1.5 rounded-lg bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase"
+                                  >
+                                    Verify
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleVerifyStatus(report._id, 'rejected', 'Sighting Dismissed')
+                                    }
+                                    className="py-1.5 rounded-lg bg-error-container text-on-error-container font-label text-label-sm uppercase"
+                                  >
+                                    Dismiss
+                                  </button>
                                 </div>
-                            </Popup>
-
-                            {/* Visual 2km Danger Zone */}
-                            <Circle
-                                center={[lat, lng]}
-                                radius={2000}
-                                pathOptions={{
-                                    color: isVerified ? '#ef4444' : '#f39c12',
-                                    fillColor: isVerified ? '#ef4444' : '#f39c12',
-                                    fillOpacity: 0.15,
-                                    weight: 1,
-                                    dashArray: '4, 4'
-                                }}
-                            />
+                              )}
+                            </div>
+                          </Popup>
                         </Marker>
+                        <Circle
+                          center={[lat, lng]}
+                          radius={2000}
+                          pathOptions={{
+                            color: isVerified ? '#BA1A1A' : '#1C6758',
+                            fillColor: isVerified ? '#BA1A1A' : '#1C6758',
+                            fillOpacity: 0.16,
+                            weight: 1,
+                            dashArray: '4 4',
+                          }}
+                        />
+                      </React.Fragment>
                     );
-                })}
-            </MapContainer>
+                  })}
+                </MapContainer>
+              </div>
+            </section>
+          ) : (
+            <>
+              {/* 2x2 KPI Cards */}
+              <section className="grid grid-cols-2 gap-space-sm">
+                <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-sm text-on-surface-variant uppercase">
+                      Active Sightings
+                    </span>
+                    <span
+                      className="material-symbols-outlined text-primary text-lg"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      visibility
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-display text-display-lg-mobile text-on-surface tabular-nums">
+                      {mapSightings.length}
+                    </span>
+                    <span className="font-label text-label-sm text-secondary">live 4h</span>
+                  </div>
+                </div>
 
-            <div className="absolute top-4 left-4 z-[400] bg-[#121212]/80 backdrop-blur-md border border-[#2C3E50] px-3 py-1.5 rounded-full shadow-lg">
-                <span className="text-xs font-bold text-[#2ECC71] tracking-widest uppercase flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#2ECC71] animate-pulse"></span>
-                    Tactical Live Map
-                </span>
-            </div>
-        </div>
-    );
+                <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-sm text-on-surface-variant uppercase">
+                      High-Risk Zones
+                    </span>
+                    <span
+                      className="material-symbols-outlined text-error text-lg"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      warning
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-display text-display-lg-mobile text-error tabular-nums">
+                      6
+                    </span>
+                    <span className="font-label text-label-sm text-on-surface-variant">
+                      monitored
+                    </span>
+                  </div>
+                </div>
 
-    const RenderGeofence = () => (
-        <div className="flex flex-col items-center justify-center h-full text-[#95A5A6] opacity-70">
-            <span className="material-symbols-outlined text-6xl mb-4 text-[#E74C3C]">radar</span>
-            <h2 className="text-xl font-bold text-white mb-2">SOS Hotspot Management</h2>
-            <p className="text-sm max-w-xs text-center">Draw custom risk zones and broadcast emergency alerts to drivers nearby.</p>
-        </div>
-    );
+                <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-sm text-on-surface-variant uppercase">
+                      Pending Queue
+                    </span>
+                    <span
+                      className="material-symbols-outlined text-primary text-lg"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      pending_actions
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-display text-display-lg-mobile text-primary tabular-nums">
+                      {pendingReports.length}
+                    </span>
+                    <span className="font-label text-label-sm text-on-surface-variant">
+                      to triage
+                    </span>
+                  </div>
+                </div>
 
-    const RenderAnalytics = () => (
-        <div className="h-full space-y-6 pb-24 overflow-y-auto">
-            <ElephantAnalyticsChart />
-            <PeakConflictHoursChart />
-            <DangerousRoutesChart />
-        </div>
-    );
+                <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-sm text-on-surface-variant uppercase">
+                      Peak Window
+                    </span>
+                    <span
+                      className="material-symbols-outlined text-secondary text-lg"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      nights_stay
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-headline text-headline-md text-on-surface">6–9 PM</span>
+                  </div>
+                </div>
+              </section>
 
-    return (
-        <div className="bg-[#121212] text-[#ECF0F1] min-h-screen flex flex-col antialiased selection:bg-[#2ECC71] selection:text-white font-sans">
+              {/* Corridor Analytics Section */}
+              <section className="flex flex-col gap-space-md">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-wide">
+                    Corridor Analytics
+                  </h2>
+                  <span className="font-label text-label-sm text-on-surface-variant uppercase">
+                    Live Telemetry
+                  </span>
+                </div>
+                <ElephantAnalyticsChart />
+                <DangerousRoutesChart />
+                <PeakConflictHoursChart />
+              </section>
 
-            {/* Header / Top Bar */}
-            <div className="sticky top-0 z-20 bg-[#121212]/95 backdrop-blur-md border-b border-[#2C3E50] px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    {/* NEW: Sign Out Button (Replaced Profile Icon) */}
-                    <button onClick={handleLogout} className="text-[#E74C3C] p-1 rounded-full hover:bg-[#E74C3C]/20 transition-colors shadow-sm" title="Sign Out">
-                        <span className="material-symbols-outlined text-xl">logout</span>
-                    </button>
-                    <div>
-                        <h1 className="text-lg font-bold tracking-tight text-[#ECF0F1]">Command Center</h1>
-                        <p className="text-[10px] text-[#2ECC71] uppercase tracking-widest leading-none">Officer {rangerName}</p>
+              {/* Sightings & Risk Queue */}
+              <section className="flex flex-col gap-space-md">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-wide">
+                    Sightings &amp; Risk Queue
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-primary-container text-on-primary-container font-label text-label-sm">
+                    {pendingReports.length} Pending
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-space-sm">
+                  {loading ? (
+                    <div className="bg-surface-container rounded-2xl p-space-lg flex items-center justify-center gap-2 text-on-surface-variant">
+                      <span className="material-symbols-outlined animate-spin text-primary">
+                        progress_activity
+                      </span>
+                      <span className="font-label text-label-md">Loading triage queue...</span>
                     </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <button className="relative p-2 text-[#95A5A6] hover:text-[#2ECC71] transition-colors">
-                        <span className="material-symbols-outlined">notifications</span>
-                        {pendingReports.length > 0 && (
-                            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#E74C3C] rounded-full ring-2 ring-[#121212]"></span>
+                  ) : pendingReports.length === 0 ? (
+                    <div className="bg-surface-container rounded-2xl p-space-lg text-center flex flex-col items-center gap-space-xs border border-border-subtle/60">
+                      <span className="material-symbols-outlined text-secondary text-4xl">
+                        task_alt
+                      </span>
+                      <span className="font-title text-title-md text-on-surface">All Clear</span>
+                      <span className="font-body text-body-sm text-on-surface-variant">
+                        No pending sightings in your sector.
+                      </span>
+                    </div>
+                  ) : (
+                    pendingReports.map((report, idx) => (
+                      <article
+                        key={report._id}
+                        className="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm border border-border-subtle/60"
+                      >
+                        <div className="flex items-start gap-space-sm">
+                          {report.imageUrl ? (
+                            <img
+                              src={report.imageUrl}
+                              alt="Sighting evidence"
+                              className="w-16 h-16 rounded-xl object-cover shrink-0 bg-surface-container-high"
+                            />
+                          ) : (
+                            <div className="w-16 h-16 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+                              <span
+                                className="material-symbols-outlined text-2xl"
+                                style={{ fontVariationSettings: "'FILL' 1" }}
+                              >
+                                pets
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="flex flex-col flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-space-xs">
+                              <span
+                                className={`px-2 py-0.5 rounded font-label text-label-sm uppercase ${
+                                  idx === 0
+                                    ? 'bg-error-container text-on-error-container'
+                                    : 'bg-primary-container text-on-primary-container'
+                                }`}
+                              >
+                                {idx === 0 ? 'Critical' : 'Pending'}
+                              </span>
+                              <span className="font-body text-body-sm text-on-surface-variant">
+                                {formatTimeAgo(report.createdAt)}
+                              </span>
+                            </div>
+                            <h3 className="font-title text-title-md text-on-surface truncate mt-1">
+                              {report.user?.fullName || 'Community Scout'} •{' '}
+                              {report.location?.coordinates?.[1]?.toFixed(3)}°N
+                            </h3>
+                            <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
+                              {report.description || 'Elephant sighting reported.'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {report.user?.phone && (
+                          <div className="flex items-center justify-between bg-surface-container-low rounded-xl px-space-sm py-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="material-symbols-outlined text-primary text-lg">
+                                phone_in_talk
+                              </span>
+                              <span className="font-mono text-body-sm text-on-surface truncate">
+                                {report.user.phone}
+                              </span>
+                            </div>
+                            <a
+                              href={`tel:${report.user.phone}`}
+                              className="px-3 py-1 rounded-lg bg-primary text-on-primary font-label text-label-sm uppercase shrink-0"
+                            >
+                              Call
+                            </a>
+                          </div>
                         )}
-                    </button>
-                    <button className="p-2 text-[#95A5A6] hover:text-[#2ECC71] transition-colors">
-                        <span className="material-symbols-outlined">filter_list</span>
-                    </button>
-                </div>
-            </div>
 
-            {/* Main Content Area */}
-            <main className="flex-1 px-4 py-4 overflow-y-auto">
-                {activeTab === 'triage' && <RenderTriage />}
-                {activeTab === 'map' && <RenderMap />}
-                {activeTab === 'geofence' && <RenderGeofence />}
-                {activeTab === 'analytics' && <RenderAnalytics />}
-            </main>
+                        <div className="grid grid-cols-3 gap-space-xs">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleVerifyStatus(report._id, 'verified', 'Sighting Verified')
+                            }
+                            className="h-10 rounded-lg bg-secondary-container text-on-secondary-container font-label text-label-md flex items-center justify-center gap-1 active:scale-95 transition-transform"
+                          >
+                            <span className="material-symbols-outlined text-base">
+                              check_circle
+                            </span>
+                            <span>Verify</span>
+                          </button>
 
-            {/* Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 w-full bg-[#121212]/95 backdrop-blur-lg border-t border-[#2C3E50] z-30 pb-safe pt-2">
-                <div className="flex justify-around items-end h-16 pb-4">
-                    <button onClick={() => setActiveTab('triage')} className={`flex flex-col items-center justify-end gap-1 w-full group ${activeTab === 'triage' ? 'text-[#2ECC71]' : 'text-[#95A5A6] hover:text-[#2ECC71]'}`}>
-                        <div className="relative p-1 rounded-full">
-                            <span className={`material-symbols-outlined text-[26px] ${activeTab === 'triage' ? 'filled' : ''}`}>check_circle</span>
-                            {pendingReports.length > 0 && <span className="absolute top-1 right-0 w-2 h-2 bg-[#E74C3C] rounded-full"></span>}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleVerifyStatus(report._id, 'rejected', 'Sighting Dismissed')
+                            }
+                            className="h-10 rounded-lg bg-surface-container-high text-on-surface-variant font-label text-label-md flex items-center justify-center gap-1 active:scale-95 transition-transform"
+                          >
+                            <span className="material-symbols-outlined text-base">close</span>
+                            <span>Dismiss</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleVerifyStatus(
+                                report._id,
+                                'verified',
+                                'Escalated to Active Risk Zone'
+                              )
+                            }
+                            className="h-10 rounded-lg bg-error-container text-on-error-container font-label text-label-md flex items-center justify-center gap-1 active:scale-95 transition-transform"
+                          >
+                            <span className="material-symbols-outlined text-base">emergency</span>
+                            <span>Escalate</span>
+                          </button>
                         </div>
-                        <span className="text-[10px] font-medium tracking-wide">Triage</span>
-                    </button>
-                    <button onClick={() => setActiveTab('map')} className={`flex flex-col items-center justify-end gap-1 w-full group ${activeTab === 'map' ? 'text-[#2ECC71]' : 'text-[#95A5A6] hover:text-[#2ECC71]'}`}>
-                        <div className="relative p-1 rounded-full">
-                            <span className={`material-symbols-outlined text-[26px] ${activeTab === 'map' ? 'filled' : ''}`}>map</span>
-                        </div>
-                        <span className="text-[10px] font-medium tracking-wide">Map</span>
-                    </button>
-                    <button onClick={() => setActiveTab('geofence')} className={`flex flex-col items-center justify-end gap-1 w-full group ${activeTab === 'geofence' ? 'text-[#2ECC71]' : 'text-[#95A5A6] hover:text-[#2ECC71]'}`}>
-                        <div className="relative p-1 rounded-full">
-                            <span className={`material-symbols-outlined text-[26px] ${activeTab === 'geofence' ? 'filled' : ''}`}>radar</span>
-                        </div>
-                        <span className="text-[10px] font-medium tracking-wide">Geofence</span>
-                    </button>
-                    <button onClick={() => setActiveTab('analytics')} className={`flex flex-col items-center justify-end gap-1 w-full group ${activeTab === 'analytics' ? 'text-[#2ECC71]' : 'text-[#95A5A6] hover:text-[#2ECC71]'}`}>
-                        <div className="relative p-1 rounded-full">
-                            <span className={`material-symbols-outlined text-[26px] ${activeTab === 'analytics' ? 'filled' : ''}`}>bar_chart</span>
-                        </div>
-                        <span className="text-[10px] font-medium tracking-wide">Stats</span>
-                    </button>
+                      </article>
+                    ))
+                  )}
                 </div>
-            </nav>
+              </section>
+            </>
+          )}
         </div>
-    );
+      </main>
+
+      {/* Ranger Feedback Toast */}
+      {toast && (
+        <div className="fixed bottom-6 left-4 right-4 max-w-md mx-auto bg-inverse-surface text-inverse-on-surface px-space-md py-3 rounded-xl shadow-2xl flex items-center gap-space-sm z-[1000]">
+          <span className="material-symbols-outlined text-inverse-primary">info</span>
+          <span className="font-body text-body-md">{toast}</span>
+        </div>
+      )}
+
+      <AiAssistantOverlay hasBottomNav={false} activeAlertCount={mapSightings.length} />
+    </div>
+  );
 }

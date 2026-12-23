@@ -1,47 +1,57 @@
 import React from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
-const data = [
-  { name: 'Zone A Corridor', value: 45 },
-  { name: 'River Bend', value: 30 },
-  { name: 'Highway 9 Crossing', value: 15 },
-  { name: 'North Village', value: 10 },
+const ROUTE_METRICS = [
+  {
+    name: 'Buttala – Kataragama (B35)',
+    incidents: 28,
+    pct: 88,
+    barClass: 'bg-error',
+    textClass: 'text-error',
+  },
+  {
+    name: 'Habarana – Minneriya Rd',
+    incidents: 19,
+    pct: 62,
+    barClass: 'bg-primary-container',
+    textClass: 'text-primary',
+  },
+  {
+    name: 'Udawalawe Corridor (B427)',
+    incidents: 12,
+    pct: 40,
+    barClass: 'bg-secondary-container',
+    textClass: 'text-secondary',
+  },
 ];
-
-const COLORS = ['#E74C3C', '#E67E22', '#F1C40F', '#3498DB'];
 
 export default function DangerousRoutesChart() {
   return (
-    <div className="p-6 bg-[#1E272E] rounded-lg shadow-md border border-[#2C3E50]/50">
-      <h2 className="text-xl font-bold text-white mb-2">Most Dangerous Routes</h2>
-      <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius={60}
-              outerRadius={80}
-              paddingAngle={5}
-              dataKey="value"
-              stroke="none"
-            >
-              {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip 
-              contentStyle={{ borderRadius: '8px', border: 'none', backgroundColor: '#1E272E', color: '#ECF0F1', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.5)' }}
-            />
-            <Legend 
-               verticalAlign="bottom" 
-               height={36} 
-               iconType="circle"
-               wrapperStyle={{ fontSize: '12px', color: '#95A5A6' }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+    <div className="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm border border-border-subtle/60">
+      <div className="flex items-center justify-between">
+        <div className="flex flex-col">
+          <h3 className="font-title text-title-md text-on-surface">Dangerous Routes</h3>
+          <span className="font-body text-body-sm text-on-surface-variant">
+            Highway segments by incident count
+          </span>
+        </div>
+        <span className="material-symbols-outlined text-error">route</span>
+      </div>
+
+      <div className="flex flex-col gap-space-sm">
+        {ROUTE_METRICS.map((item) => (
+          <div key={item.name} className="flex flex-col gap-1">
+            <div className="flex items-center justify-between font-label text-label-md">
+              <span className="text-on-surface truncate pr-2">{item.name}</span>
+              <span className={`${item.textClass} shrink-0`}>{item.incidents} incidents</span>
+            </div>
+            <div className="w-full h-2.5 bg-surface-container-low rounded-full overflow-hidden">
+              <div
+                className={`h-full ${item.barClass} rounded-full transition-all duration-500`}
+                style={{ width: `${item.pct}%` }}
+              />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

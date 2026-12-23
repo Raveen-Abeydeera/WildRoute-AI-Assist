@@ -12,18 +12,18 @@ export default defineConfig({
         name: 'WildRoute',
         short_name: 'WildRoute',
         description: 'Human-Elephant Coexistence Platform',
-        theme_color: '#101318',
-        background_color: '#101318',
+        theme_color: '#1C6758',
+        background_color: '#F3F6F4',
         display: 'standalone',
         icons: [
           {
             src: '/pwa-192x192.png',
-            sizes: '198x198',
+            sizes: '192x192',
             type: 'image/png'
           },
           {
             src: '/pwa-512x512.png',
-            sizes: '514x514',
+            sizes: '512x512',
             type: 'image/png'
           }
         ]

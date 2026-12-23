@@ -1,92 +1,146 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap, Polyline } from 'react-leaflet';
+import { API_URL } from '../config/api';
+import { MapContainer, TileLayer, Marker, Circle, useMap } from 'react-leaflet';
 import { useTheme } from '../context/ThemeContext';
+import TopHeader from '../components/TopHeader';
+import BottomNav from '../components/BottomNav';
+import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
-// Fix Leaflet Icons
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-let DefaultIcon = L.icon({
+const DefaultIcon = L.icon({
   iconUrl: icon,
   shadowUrl: iconShadow,
   iconSize: [25, 41],
-  iconAnchor: [12, 41]
+  iconAnchor: [12, 41],
 });
 L.Marker.prototype.options.icon = DefaultIcon;
 
-// Custom User Icon - Neon Style
 const userIcon = new L.DivIcon({
   className: 'user-location-marker',
-  html: '<div class="w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow-[0_0_15px_rgba(34,197,94,0.8)] pulse-ring"></div>',
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
+  html: '<div style="position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;"><span style="position:absolute;width:36px;height:36px;border-radius:9999px;background:rgba(34,107,74,0.28);animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;"></span><span style="width:16px;height:16px;border-radius:9999px;background:#226B4A;border:3px solid #FFFFFF;box-shadow:0 4px 12px rgba(24,28,27,0.35);"></span></div>',
+  iconSize: [36, 36],
+  iconAnchor: [18, 18],
 });
 
-// Custom Sighting Icon - Dynamic based on verification status
-const getSightingIcon = (status) => {
+const getSightingIcon = (status, timeLabel = '') => {
   const isVerified = status === 'verified';
+  const bg = isVerified ? '#FFDAD6' : '#1C6758';
+  const fg = isVerified ? '#93000A' : '#FFFFFF';
+  const symbol = isVerified ? 'warning' : 'pets';
+  const pill = timeLabel
+    ? `<div style="padding:2px 8px;border-radius:9999px;background:${bg};color:${fg};font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.2);margin-bottom:3px;">${timeLabel}</div>`
+    : '';
   return new L.DivIcon({
-    className: 'sighting-marker',
-    html: `<div class="w-6 h-6 ${isVerified ? 'bg-red-600' : 'bg-orange-500'} rounded-full border-2 border-white shadow-[0_0_15px_${isVerified ? 'rgba(239,68,68,0.8)' : 'rgba(249,115,22,0.8)'}] flex items-center justify-center text-white text-[10px] font-bold">!</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
+    className: 'stitch-map-pin',
+    html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">${pill}<div style="width:38px;height:38px;border-radius:9999px;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(0,0,0,0.28);border:2px solid #FFFFFF;"><span class="material-symbols-outlined" style="font-size:20px;font-variation-settings:'FILL' 1;">${symbol}</span></div></div>`,
+    iconSize: [44, 58],
+    iconAnchor: [22, 29],
   });
 };
 
-function RecenterMap({ lat, lng }) {
+const RISK_ZONES = [
+  { id: 'z1', name: 'Buttala–Kataragama Road (B35)', lat: 6.55, lng: 81.3, radius: 10000, level: 'Critical' },
+  { id: 'z2', name: 'Habarana–Minneriya–Kaudulla', lat: 8.036, lng: 80.835, radius: 8000, level: 'High' },
+  { id: 'z3', name: 'Yala National Park Vicinity', lat: 6.375, lng: 81.52, radius: 12000, level: 'Critical' },
+  { id: 'z4', name: 'Trincomalee Road (via Habarana)', lat: 8.15, lng: 80.95, radius: 6000, level: 'Moderate' },
+  { id: 'z5', name: 'Udawalawe & Lunugamwehera', lat: 6.467, lng: 80.95, radius: 9000, level: 'High' },
+  { id: 'z6', name: 'Ampara HEC Hotspot', lat: 7.28, lng: 81.67, radius: 10000, level: 'Critical' },
+];
+
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'active', label: 'Active <1hr' },
+  { id: 'high-risk', label: 'High Risk Zones' },
+  { id: 'herd', label: 'Herd Sightings' },
+];
+
+function MapController({ target, trigger }) {
   const map = useMap();
   useEffect(() => {
-    if (lat && lng) map.setView([lat, lng], map.getZoom());
-  }, [lat, lng, map]);
+    if (target && target.lat && target.lng) {
+      map.flyTo([target.lat, target.lng], target.zoom || 12, { duration: 0.7 });
+    }
+  }, [target, trigger, map]);
   return null;
 }
 
-const Dashboard = () => {
-  const navigate = useNavigate();
-  const { theme } = useTheme(); // Get current theme
-  const API_URL = import.meta.env.VITE_API_URL || 'https://wildroute-pwa.onrender.com';
-  const [userName, setUserName] = useState('User');
-  const [profileImg, setProfileImg] = useState(null); // Add this state at the top
-  const [userLocation, setUserLocation] = useState(null);
-  const [sightings, setSightings] = useState([]); // State for live sightings
+const formatTimeAgo = (dateStr) => {
+  if (!dateStr) return 'Just now';
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  return `${Math.floor(mins / 60)}h ago`;
+};
 
-  // Historical Risk Zones
-  const [riskZones] = useState([
-    { id: 'z1', name: "Buttala–Kataragama Road (B35)", lat: 6.5500, lng: 81.3000, radius: 10000 },
-    { id: 'z2', name: "Habarana–Minneriya–Kaudulla", lat: 8.0360, lng: 80.8350, radius: 8000 },
-    { id: 'z3', name: "Yala National Park Vicinity", lat: 6.3750, lng: 81.5200, radius: 12000 },
-    { id: 'z4', name: "Trincomalee Road (via Habarana)", lat: 8.1500, lng: 80.9500, radius: 6000 },
-    { id: 'z5', name: "Udawalawe & Lunugamwehera", lat: 6.4670, lng: 80.9500, radius: 9000 },
-    { id: 'z6', name: "Ampara HEC Hotspot", lat: 7.2800, lng: 81.6700, radius: 10000 },
-  ]);
+const parseSightingTitle = (desc) => {
+  if (!desc) return 'Wild Elephant Sighting';
+  if (desc.includes('Notes:')) {
+    const notes = desc.split('Notes:')[1]?.trim();
+    if (notes) return notes;
+  }
+  return desc;
+};
+
+const parseSightingSub = (sighting) => {
+  const lat = sighting?.location?.coordinates?.[1];
+  const lng = sighting?.location?.coordinates?.[0];
+  if (typeof lat === 'number' && typeof lng === 'number') {
+    return `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`;
+  }
+  return 'Active Wildlife Corridor';
+};
+
+export default function Dashboard() {
+  const navigate = useNavigate();
+  const { theme } = useTheme();
+
+  const [userLocation, setUserLocation] = useState(null);
+  const [mapTarget, setMapTarget] = useState({ lat: 7.28, lng: 80.95, zoom: 8 });
+  const [flyTrigger, setFlyTrigger] = useState(0);
+  const [sightings, setSightings] = useState([]);
+  const [loadingSightings, setLoadingSightings] = useState(true);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [selectedSighting, setSelectedSighting] = useState(null);
+  const [sheetMinimized, setSheetMinimized] = useState(false);
+
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('wildroute_saved_sightings') || '[]');
+      return raw.map((item) => item._id || item.id);
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
-    // FIX: Look for 'user', not 'userInfo'
-    const storedUser = JSON.parse(localStorage.getItem('user'));
-    if (storedUser) {
-      // Get the first name
-      const name = storedUser.fullName || storedUser.name || 'User';
-      setUserName(name.split(' ')[0]);
-      // Set the profile image
-      if (storedUser.profileImage) {
-        setProfileImg(storedUser.profileImage);
-      }
-    }
-
-    // Fetch Live Sightings from Backend
     const fetchSightings = async () => {
+      if (isDemoSession()) {
+        setSightings(DEMO_SIGHTINGS);
+        setSelectedSighting(DEMO_SIGHTINGS[0]);
+        setLoadingSightings(false);
+        return;
+      }
       try {
-        // CORRECTED: Endpoint is /api/sightings
         const response = await fetch(`${API_URL}/api/sightings`);
         const data = await response.json();
-        if (response.ok) {
+        if (response.ok && Array.isArray(data)) {
           setSightings(data);
+          if (data.length > 0) {
+            setSelectedSighting(data[0]);
+          }
         }
       } catch (error) {
-        console.error("Failed to fetch sightings:", error);
+        console.error('Failed to fetch sightings:', error);
+      } finally {
+        setLoadingSightings(false);
       }
     };
     fetchSightings();
@@ -94,257 +148,451 @@ const Dashboard = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setUserLocation({
+          const coords = {
             lat: position.coords.latitude,
-            lng: position.coords.longitude
-          });
+            lng: position.coords.longitude,
+          };
+          setUserLocation(coords);
+          setMapTarget({ ...coords, zoom: 12 });
+          setFlyTrigger((c) => c + 1);
         },
-        (error) => console.error(error),
+        (err) => console.error('GPS Error:', err),
         { enableHighAccuracy: true }
       );
     }
-  }, []);
+  }, [API_URL]);
+
+  const filteredSightings = useMemo(() => {
+    return sightings.filter((s) => {
+      const text = `${s.description || ''} ${s.status || ''}`.toLowerCase();
+      if (searchQuery.trim() && !text.includes(searchQuery.trim().toLowerCase())) {
+        return false;
+      }
+      if (activeFilter === 'active') {
+        const ageMs = Date.now() - new Date(s.createdAt).getTime();
+        return ageMs <= 60 * 60 * 1000;
+      }
+      if (activeFilter === 'herd') {
+        return text.includes('herd') || text.includes('2-5') || text.includes('6-15') || text.includes('15+');
+      }
+      if (activeFilter === 'high-risk') {
+        return s.status === 'verified' || text.includes('aggressive') || text.includes('crossing');
+      }
+      return true;
+    });
+  }, [sightings, searchQuery, activeFilter]);
+
+  const filteredRiskZones = useMemo(() => {
+    if (!searchQuery.trim()) return RISK_ZONES;
+    const q = searchQuery.trim().toLowerCase();
+    return RISK_ZONES.filter((z) => z.name.toLowerCase().includes(q));
+  }, [searchQuery]);
+
+  const activeSheetSighting = selectedSighting || filteredSightings[0] || null;
+
+  const distanceText = useMemo(() => {
+    if (!userLocation || !activeSheetSighting?.location?.coordinates) return 'Live telemetry';
+    const [lng, lat] = activeSheetSighting.location.coordinates;
+    const distMeters = L.latLng(userLocation.lat, userLocation.lng).distanceTo(L.latLng(lat, lng));
+    if (distMeters < 1000) return `${Math.round(distMeters)}m away`;
+    return `${(distMeters / 1000).toFixed(1)}km away`;
+  }, [userLocation, activeSheetSighting]);
+
+  const handleRecenter = () => {
+    if (userLocation) {
+      setMapTarget({ ...userLocation, zoom: 13 });
+      setFlyTrigger((c) => c + 1);
+    } else if (filteredRiskZones.length > 0) {
+      const z = filteredRiskZones[0];
+      setMapTarget({ lat: z.lat, lng: z.lng, zoom: 10 });
+      setFlyTrigger((c) => c + 1);
+    }
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === 'Enter' && filteredRiskZones.length > 0) {
+      const z = filteredRiskZones[0];
+      setMapTarget({ lat: z.lat, lng: z.lng, zoom: 11 });
+      setFlyTrigger((c) => c + 1);
+    }
+  };
+
+  const toggleSaveSighting = (sighting) => {
+    if (!sighting) return;
+    const id = sighting._id;
+    try {
+      const existing = JSON.parse(localStorage.getItem('wildroute_saved_sightings') || '[]');
+      const exists = existing.some((item) => (item._id || item.id) === id);
+      let next;
+      if (exists) {
+        next = existing.filter((item) => (item._id || item.id) !== id);
+      } else {
+        next = [
+          {
+            _id: id,
+            title: parseSightingTitle(sighting.description),
+            locationText: parseSightingSub(sighting),
+            status: sighting.status,
+            createdAt: sighting.createdAt,
+            imageUrl: sighting.imageUrl || null,
+          },
+          ...existing,
+        ];
+      }
+      localStorage.setItem('wildroute_saved_sightings', JSON.stringify(next));
+      setSavedIds(next.map((item) => item._id || item.id));
+    } catch (err) {
+      console.error('Failed to save sighting:', err);
+    }
+  };
+
+  const isCurrentSaved = activeSheetSighting ? savedIds.includes(activeSheetSighting._id) : false;
 
   return (
-    <div className="min-h-screen pb-24 transition-colors duration-300 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
-      {/* Top Bar */}
-      <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-b border-gray-200 dark:border-green-500/20 p-6 rounded-b-3xl shadow-lg dark:shadow-[0_10px_30px_-10px_rgba(34,197,94,0.2)] relative z-10 transition-colors duration-300">
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <p className="text-green-600 dark:text-green-400 text-sm font-medium tracking-wide">SYSTEM ONLINE</p>
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
-              Welcome, <span className="text-green-600 dark:text-green-400 dark:drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]">{userName}</span>
-            </h1>
-          </div>
-          <div onClick={() => navigate('/profile')} className="w-10 h-10 bg-gray-100 dark:bg-gray-700/50 rounded-full cursor-pointer border border-gray-200 dark:border-green-500/30 hover:bg-green-100 dark:hover:bg-green-500/20 hover:border-green-400 transition shadow-sm dark:shadow-[0_0_10px_rgba(34,197,94,0.1)] overflow-hidden flex items-center justify-center">
-            {profileImg ? (
-              <img src={profileImg} alt="Profile" className="w-full h-full object-cover" />
-            ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            )}
-          </div>
-        </div>
+    <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
+      <TopHeader title="Explore" variant="tab" />
 
-        {/* Weather/Status Widget */}
-        <div className="bg-white dark:bg-gray-900/60 border border-gray-100 dark:border-green-500/20 rounded-xl p-3 flex items-center justify-between backdrop-blur-md shadow-inner">
-          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-            <span className="text-xl">🌤️</span>
-            <span className="text-sm font-medium">Clear Skies</span>
-          </div>
-          <span className="text-xs bg-green-100 dark:bg-green-500/10 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-500/30 px-2 py-1 rounded shadow-sm dark:shadow-[0_0_10px_rgba(34,197,94,0.1)]">Safe Activity</span>
-        </div>
-      </div>
+      <main className="relative flex-1 w-full pt-16 pb-20 flex flex-col overflow-hidden">
+        <div className="relative w-full flex-1 min-h-[calc(100vh-144px)] bg-surface-container-lowest overflow-hidden">
+          {/* Interactive Leaflet Map */}
+          <MapContainer
+            center={[mapTarget.lat, mapTarget.lng]}
+            zoom={mapTarget.zoom}
+            className="w-full h-full min-h-[calc(100vh-144px)] z-0"
+            zoomControl={false}
+          >
+            <TileLayer
+              url={
+                theme === 'dark'
+                  ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+                  : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+              }
+              attribution="&copy; OpenStreetMap"
+            />
+            <MapController target={mapTarget} trigger={flyTrigger} />
 
-      <div className="p-4 -mt-6 relative z-20 space-y-4">
-
-        {/* Live Map Widget */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-md dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)] overflow-hidden h-48 border border-gray-100 dark:border-green-500/20 relative group transition-colors duration-300">
-          {userLocation ? (
-            <MapContainer
-              center={[userLocation.lat, userLocation.lng]}
-              zoom={14}
-              className="w-full h-full z-0"
-              zoomControl={false}
-              scrollWheelZoom={false}
-              dragging={false}
-              doubleClickZoom={false}
-            >
-              {/* Dynamic Tile Layer based on Theme */}
-              <TileLayer
-                url={theme === 'dark'
-                  ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                  : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"}
-                attribution='&copy; OpenStreetMap'
-              />
-              <RecenterMap lat={userLocation.lat} lng={userLocation.lng} />
-
-              {/* User Marker */}
+            {userLocation && (
               <Marker position={[userLocation.lat, userLocation.lng]} icon={userIcon} />
+            )}
 
-              {/* Static Risk Zones */}
-              {riskZones.map(zone => (
-                <Circle key={`zone-${zone.id}`} center={[zone.lat, zone.lng]} radius={zone.radius} pathOptions={{ color: '#f97316', fillColor: '#f97316', fillOpacity: 0.1, weight: 1, dashArray: '5, 5' }} />
-              ))}
+            {/* Historical Risk Zones */}
+            {filteredRiskZones.map((zone) => (
+              <Circle
+                key={zone.id}
+                center={[zone.lat, zone.lng]}
+                radius={zone.radius}
+                pathOptions={{
+                  color: zone.level === 'Critical' ? '#BA1A1A' : '#3D8361',
+                  fillColor: zone.level === 'Critical' ? '#BA1A1A' : '#3D8361',
+                  fillOpacity: 0.2,
+                  weight: 1.5,
+                  dashArray: '6 6',
+                }}
+                eventHandlers={{
+                  click: () => {
+                    setMapTarget({ lat: zone.lat, lng: zone.lng, zoom: 11 });
+                    setFlyTrigger((c) => c + 1);
+                  },
+                }}
+              />
+            ))}
 
-              {/* Live Sighting Markers & Areas */}
-              {sightings.map(sighting => {
-                if (!sighting.location || !sighting.location.coordinates) return null;
-                const [lng, lat] = sighting.location.coordinates;
-                const isVerified = sighting.status === 'verified';
+            {/* Live Sighting Markers */}
+            {filteredSightings.map((sighting) => {
+              if (!sighting.location?.coordinates) return null;
+              const [lng, lat] = sighting.location.coordinates;
+              const isVerified = sighting.status === 'verified';
+              return (
+                <React.Fragment key={sighting._id}>
+                  <Marker
+                    position={[lat, lng]}
+                    icon={getSightingIcon(sighting.status, formatTimeAgo(sighting.createdAt))}
+                    eventHandlers={{
+                      click: () => {
+                        setSelectedSighting(sighting);
+                        setSheetMinimized(false);
+                      },
+                    }}
+                  />
+                  <Circle
+                    center={[lat, lng]}
+                    radius={2000}
+                    pathOptions={{
+                      color: isVerified ? '#BA1A1A' : '#1C6758',
+                      fillColor: isVerified ? '#BA1A1A' : '#1C6758',
+                      fillOpacity: 0.22,
+                      weight: 1,
+                    }}
+                  />
+                </React.Fragment>
+              );
+            })}
+          </MapContainer>
 
+          {/* Top Floating Search Bar & Filter Chips */}
+          <div className="absolute top-3 inset-x-0 px-margin max-w-2xl mx-auto flex flex-col gap-space-sm z-[450] pointer-events-none">
+            <div className="pointer-events-auto flex items-center gap-space-sm px-space-md h-12 rounded-xl bg-surface-container-low/90 backdrop-blur-xl shadow-lg border border-border-subtle/70">
+              <span className="material-symbols-outlined text-primary text-xl">search</span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
+                placeholder="Search road, area, or corridor..."
+                className="w-full bg-transparent text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:outline-none"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                  className="w-8 h-8 rounded-lg bg-surface-container-high/80 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                >
+                  <span className="material-symbols-outlined text-lg">close</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Open Settings"
+                  onClick={() => navigate('/settings')}
+                  className="w-8 h-8 rounded-lg bg-surface-container-high/80 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                >
+                  <span className="material-symbols-outlined text-lg">tune</span>
+                </button>
+              )}
+            </div>
+
+            <div className="pointer-events-auto flex items-center gap-space-sm overflow-x-auto no-scrollbar pb-1">
+              {FILTERS.map((chip) => {
+                const active = activeFilter === chip.id;
                 return (
-                  <React.Fragment key={sighting._id}>
-                    <Marker position={[lat, lng]} icon={getSightingIcon(sighting.status)}>
-                      <Popup className="custom-popup">
-                        <div className="text-black flex flex-col gap-2 min-w-[160px] pb-1">
-                          <strong className="text-sm truncate w-full block">
-                            {sighting.description && sighting.description.includes('Notes:')
-                              ? sighting.description.split('Notes:')[1].trim()
-                              : (sighting.description || "Reported Sighting")}
-                          </strong>
-
-                          {/* THE DYNAMIC BADGE */}
-                          {isVerified ? (
-                            <span className="text-[10px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded border border-green-300 w-max">
-                              ✓ Verified by Ranger
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded border border-orange-300 w-max">
-                              ⚠ Unverified Report
-                            </span>
-                          )}
-
-                          {/* NEW: View Details Button */}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation(); // Prevents map from zooming when clicking the button
-                              navigate(`/sighting/${sighting._id}`);
-                            }}
-                            className="mt-1 w-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2 rounded-lg shadow-md transition-transform active:scale-95 flex items-center justify-center gap-1"
-                          >
-                            <span className="material-symbols-outlined text-[14px]">visibility</span>
-                            View Details
-                          </button>
-                        </div>
-                      </Popup>
-                    </Marker>
-
-                    {/* Danger Circle - Red for Verified, Orange for Unverified */}
-                    <Circle
-                      center={[lat, lng]}
-                      radius={2000} // Matches the 2km alarm radius
-                      pathOptions={{
-                        color: isVerified ? '#ef4444' : '#f97316',
-                        fillColor: isVerified ? '#ef4444' : '#f97316',
-                        fillOpacity: 0.3,
-                        weight: 0
-                      }}
-                    />
-                  </React.Fragment>
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setActiveFilter(chip.id)}
+                    className={`shrink-0 px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors ${
+                      active
+                        ? 'bg-primary-container text-on-primary-container shadow-md'
+                        : 'bg-surface-container-low/90 backdrop-blur-md text-on-surface-variant shadow-sm border border-border-subtle/60 hover:text-on-surface'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
                 );
               })}
-            </MapContainer>
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gray-50 dark:bg-gray-900 text-gray-500 text-sm">
-              <div className="flex flex-col items-center">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-500 mb-2"></div>
-                <span className="text-gray-400 dark:text-green-500/70">Initializing Satellite...</span>
+            </div>
+          </div>
+
+          {/* Right-Side Floating Action Controls (Recenter GPS + Start Drive Mode) */}
+          <div
+            className={`absolute right-margin ${
+              sheetMinimized ? 'bottom-20' : 'bottom-[215px]'
+            } z-[450] flex flex-col items-end gap-space-sm transition-all duration-300`}
+          >
+            <button
+              type="button"
+              aria-label="Recenter GPS"
+              onClick={handleRecenter}
+              className="w-11 h-11 rounded-full bg-surface-container-low/95 backdrop-blur-xl text-on-surface flex items-center justify-center shadow-lg border border-border-subtle/70 active:scale-95 transition-transform"
+            >
+              <span className="material-symbols-outlined text-xl">my_location</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/drive')}
+              className="flex items-center gap-space-sm px-4 h-11 rounded-full bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-lg shadow-xl active:scale-95 transition-all"
+            >
+              <span
+                className="material-symbols-outlined text-lg"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                directions_car
+              </span>
+              <span>Start Drive Mode</span>
+            </button>
+          </div>
+
+          {/* Bottom Floating Sighting Sheet (Stitch Screen 5) */}
+          <section className="absolute bottom-0 inset-x-0 z-[460] max-w-2xl mx-auto bg-surface-container/95 backdrop-blur-xl rounded-t-2xl px-margin pt-space-sm pb-space-md shadow-2xl border-t border-border-subtle">
+            <button
+              type="button"
+              aria-label={sheetMinimized ? 'Expand sighting card' : 'Minimize sighting card'}
+              onClick={() => setSheetMinimized((prev) => !prev)}
+              className="w-full flex justify-center pb-space-sm"
+            >
+              <span className="w-9 h-1 rounded-full bg-outline-variant" />
+            </button>
+
+            {sheetMinimized ? (
+              <div
+                onClick={() => setSheetMinimized(false)}
+                className="flex items-center justify-between gap-space-sm cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse shrink-0" />
+                  <span className="font-headline text-title-md text-on-surface truncate">
+                    {activeSheetSighting
+                      ? parseSightingTitle(activeSheetSighting.description)
+                      : 'All Corridors Monitored'}
+                  </span>
+                </div>
+                <span className="font-label text-label-sm text-primary uppercase shrink-0">
+                  Expand
+                </span>
               </div>
-            </div>
-          )}
+            ) : loadingSightings ? (
+              <div className="flex items-center gap-space-md py-space-sm">
+                <div className="w-16 h-16 rounded-xl bg-surface-container-high animate-pulse shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-28 rounded bg-surface-container-high animate-pulse" />
+                  <div className="h-5 w-48 rounded bg-surface-container-high animate-pulse" />
+                  <div className="h-3 w-36 rounded bg-surface-container-high animate-pulse" />
+                </div>
+              </div>
+            ) : activeSheetSighting ? (
+              <>
+                <div className="flex items-start gap-space-md">
+                  {activeSheetSighting.imageUrl ? (
+                    <img
+                      src={activeSheetSighting.imageUrl}
+                      alt="Reported wildlife sighting"
+                      className="w-20 h-20 rounded-xl object-cover shrink-0 shadow-md bg-surface-container-high"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 rounded-xl bg-primary-container/15 text-primary flex items-center justify-center shrink-0 shadow-sm">
+                      <span
+                        className="material-symbols-outlined text-3xl"
+                        style={{ fontVariationSettings: "'FILL' 1" }}
+                      >
+                        pets
+                      </span>
+                    </div>
+                  )}
 
-          {/* Expand Map Overlay Button */}
-          <div className="absolute inset-0 bg-black/10 dark:bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-[400] pointer-events-none backdrop-blur-sm">
-            <span className="bg-white dark:bg-green-500 text-gray-800 dark:text-black text-xs font-bold px-3 py-1 rounded-full shadow-lg dark:shadow-[0_0_15px_rgba(34,197,94,0.6)]">
-              ENGAGE DRIVE MODE
-            </span>
-          </div>
-          <button
-            onClick={() => navigate('/drive')}
-            className="absolute bottom-2 right-2 z-[400] bg-white dark:bg-gray-900/90 text-green-700 dark:text-green-400 text-xs font-bold px-3 py-1 rounded-full shadow border border-green-100 dark:border-green-500/50 flex items-center gap-1 hover:bg-gray-50 dark:hover:bg-gray-800"
-          >
-            <span>Expand Map</span>
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
-          </button>
-        </div>
+                  <div className="flex-1 min-w-0 flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-space-xs flex-wrap">
+                      <span
+                        className={`px-2 py-0.5 rounded font-label text-label-sm uppercase tracking-wider ${
+                          activeSheetSighting.status === 'verified'
+                            ? 'bg-error-container text-on-error-container'
+                            : 'bg-primary-container text-on-primary-container'
+                        }`}
+                      >
+                        {activeSheetSighting.status === 'verified' ? 'CRITICAL' : 'MODERATE'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
+                        <span
+                          className="material-symbols-outlined text-xs"
+                          style={{ fontVariationSettings: "'FILL' 1" }}
+                        >
+                          {activeSheetSighting.status === 'verified' ? 'verified' : 'schedule'}
+                        </span>
+                        <span>
+                          {activeSheetSighting.status === 'verified'
+                            ? 'Verified by Ranger'
+                            : 'Community Report'}
+                        </span>
+                      </span>
+                    </div>
 
-        {/* Action Grid */}
-        <div className="grid grid-cols-2 gap-4">
-          <button
-            onClick={() => navigate('/report')}
-            className="bg-white dark:bg-gray-800/60 p-4 rounded-2xl shadow-sm dark:shadow-lg border border-gray-100 dark:border-gray-700 hover:border-red-500/50 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition group"
-          >
-            <div className="w-12 h-12 bg-red-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center text-red-600 dark:text-red-500 text-2xl shadow-inner group-hover:shadow-[0_0_15px_rgba(239,68,68,0.4)] transition-all">
-              📢
-            </div>
-            <span className="font-bold text-gray-700 dark:text-gray-300 group-hover:text-red-500 dark:group-hover:text-red-400">Report</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/drive')}
-            className="bg-white dark:bg-gray-800/60 p-4 rounded-2xl shadow-sm dark:shadow-lg border border-gray-100 dark:border-gray-700 hover:border-green-500/50 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition group"
-          >
-            <div className="w-12 h-12 bg-green-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center text-green-600 dark:text-green-500 text-2xl shadow-inner group-hover:shadow-[0_0_15px_rgba(34,197,94,0.4)] transition-all">
-              🚘
-            </div>
-            <span className="font-bold text-gray-700 dark:text-gray-300 group-hover:text-green-600 dark:group-hover:text-green-400">Drive Mode</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/alerts')}
-            className="bg-white dark:bg-gray-800/60 p-4 rounded-2xl shadow-sm dark:shadow-lg border border-gray-100 dark:border-gray-700 hover:border-orange-500/50 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition group"
-          >
-            <div className="w-12 h-12 bg-orange-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center text-orange-600 dark:text-orange-500 text-2xl shadow-inner group-hover:shadow-[0_0_15px_rgba(249,115,22,0.4)] transition-all">
-              🔔
-            </div>
-            <span className="font-bold text-gray-700 dark:text-gray-300 group-hover:text-orange-600 dark:group-hover:text-orange-400">Alerts</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/saved')}
-            className="bg-white dark:bg-gray-800/60 p-4 rounded-2xl shadow-sm dark:shadow-lg border border-gray-100 dark:border-gray-700 hover:border-purple-500/50 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition group"
-          >
-            <div className="w-12 h-12 bg-purple-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center text-purple-600 dark:text-purple-500 text-2xl shadow-inner group-hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all">
-              🔖
-            </div>
-            <span className="font-bold text-gray-700 dark:text-gray-300 group-hover:text-purple-600 dark:group-hover:text-purple-400">Saved</span>
-          </button>
-        </div>
-
-        {/* Recent Activity List */}
-        <div className="bg-white dark:bg-gray-800/60 rounded-2xl shadow-sm dark:shadow-lg border border-gray-100 dark:border-gray-700 p-4 backdrop-blur-sm transition-colors duration-300">
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="font-bold text-gray-800 dark:text-gray-200">Live Feed</h3>
-            <span className="text-xs text-green-600 dark:text-green-400 font-semibold cursor-pointer hover:underline">View All</span>
-          </div>
-          <div className="space-y-3">
-            {sightings.length > 0 ? (
-              sightings.slice(0, 3).map((sighting, idx) => (
-                <div key={idx} className="flex items-center gap-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg transition border border-transparent hover:border-gray-200 dark:hover:border-gray-600">
-                  <div className="w-2 h-2 rounded-full bg-red-500 shadow-sm dark:shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse"></div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{sighting.description || "Elephant Sighting"}</p>
-                    <p className="text-xs text-gray-500">Live • Just now</p>
+                    <h2 className="font-headline text-headline-sm text-on-surface truncate">
+                      {parseSightingTitle(activeSheetSighting.description)}
+                    </h2>
+                    <p className="font-mono text-body-sm text-on-surface-variant truncate">
+                      {parseSightingSub(activeSheetSighting)}
+                    </p>
+                    <p className="font-label text-label-sm text-primary">
+                      {distanceText} • {formatTimeAgo(activeSheetSighting.createdAt)}
+                    </p>
                   </div>
                 </div>
-              ))
+
+                <div className="grid grid-cols-2 gap-space-sm mt-space-md">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/sighting/${activeSheetSighting._id}`)}
+                    className="h-12 rounded-xl bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-lg flex items-center justify-center gap-space-xs shadow-md active:scale-95 transition-all"
+                  >
+                    <span>View Full Details</span>
+                    <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleSaveSighting(activeSheetSighting)}
+                    className={`h-12 rounded-xl font-label text-label-lg flex items-center justify-center gap-space-xs shadow-sm active:scale-95 transition-all ${
+                      isCurrentSaved
+                        ? 'bg-primary-container text-on-primary-container'
+                        : 'bg-surface-container-highest text-on-surface'
+                    }`}
+                  >
+                    <span
+                      className="material-symbols-outlined text-lg"
+                      style={{ fontVariationSettings: isCurrentSaved ? "'FILL' 1" : "'FILL' 0" }}
+                    >
+                      {isCurrentSaved ? 'bookmark' : 'bookmark_border'}
+                    </span>
+                    <span>{isCurrentSaved ? 'Saved' : 'Save'}</span>
+                  </button>
+                </div>
+              </>
             ) : (
-              <div className="flex items-center gap-3 p-2">
-                <div className="w-2 h-2 rounded-full bg-green-500 shadow-sm dark:shadow-[0_0_8px_rgba(34,197,94,0.8)]"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">No recent threats</p>
-                  <p className="text-xs text-gray-500">Area is clear</p>
+              <div className="flex flex-col gap-space-sm">
+                <div className="flex items-center gap-space-md">
+                  <div className="w-14 h-14 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 shadow-sm">
+                    <span
+                      className="material-symbols-outlined text-2xl"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      verified_user
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="px-2 py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase">
+                      ALL CLEAR
+                    </span>
+                    <h2 className="font-headline text-headline-sm text-on-surface mt-0.5">
+                      No Active Elephant Sightings
+                    </h2>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      {RISK_ZONES.length} historical corridors monitored across your network.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-space-sm pt-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/report')}
+                    className="h-11 rounded-xl bg-primary-container text-on-primary-container font-label text-label-lg flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                  >
+                    <span className="material-symbols-outlined text-lg">add_alert</span>
+                    <span>Report Sighting</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/alerts')}
+                    className="h-11 rounded-xl bg-surface-container-highest text-on-surface font-label text-label-lg flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <span className="material-symbols-outlined text-lg">notifications_active</span>
+                    <span>Live Alerts</span>
+                  </button>
                 </div>
               </div>
             )}
-          </div>
+          </section>
         </div>
+      </main>
 
-      </div>
-
-      {/* Bottom Nav */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 border-t border-gray-200 dark:border-gray-800 px-8 py-3 flex justify-between items-center z-50 pb-safe backdrop-blur-lg transition-colors duration-300">
-        <button className="flex flex-col items-center text-green-600 dark:text-green-400 dark:drop-shadow-[0_0_5px_rgba(34,197,94,0.5)]">
-          <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg>
-          <span className="text-[10px] font-bold mt-1">Home</span>
-        </button>
-
-        {/* Big Middle Button */}
-        <div className="relative -top-6">
-          <button onClick={() => navigate('/drive')} className="bg-green-600 text-white p-4 rounded-full shadow-lg dark:shadow-[0_0_20px_rgba(34,197,94,0.4)] border-4 border-gray-100 dark:border-gray-800 hover:bg-green-700 dark:hover:bg-green-500 hover:scale-105 transition dark:hover:shadow-[0_0_30px_rgba(34,197,94,0.6)]">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-          </button>
-        </div>
-
-        <button onClick={() => navigate('/settings')} className="flex flex-col items-center text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition">
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-          <span className="text-[10px] font-bold mt-1">Settings</span>
-        </button>
-      </div>
+      <BottomNav />
+      <AiAssistantOverlay
+        hasBottomNav={true}
+        activeAlertCount={sightings.length}
+        corridorName={
+          activeSheetSighting
+            ? parseSightingTitle(activeSheetSighting.description)
+            : 'Sri Lanka Elephant Corridors'
+        }
+      />
     </div>
   );
-};
-
-export default Dashboard;
+}

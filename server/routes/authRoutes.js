@@ -1,51 +1,76 @@
 const router = require('express').Router();
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const { query } = require('../db/pool');
+const { formatUser } = require('../db/formatters');
 
 // --- REGISTER (Sign Up) ---
 router.post('/register', async (req, res) => {
   try {
-    // 1. ADD 'phone' to the extracted body data
     const { fullName, email, phone, password, role, departmentId } = req.body;
 
-    // 2. Validate input
     if (!fullName || !email || !phone || !password) {
-      return res.status(400).json({ message: 'Please provide all required fields, including phone number' });
+      return res.status(400).json({
+        message: 'Please provide all required fields, including phone number',
+      });
     }
 
-    // 3. Check if user exists (by email or phone)
-    const userExists = await User.findOne({ $or: [{ email }, { phone }] });
-    if (userExists) {
-      return res.status(400).json({ message: 'User with this email or phone already exists' });
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPhone = phone.trim();
+
+    const existing = await query(
+      'SELECT id FROM users WHERE email = $1 OR phone = $2 LIMIT 1',
+      [normalizedEmail, normalizedPhone]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(400).json({
+        message: 'User with this email or phone already exists',
+      });
     }
 
-    // 4. Create user
-    let finalRole = role || 'user';
-    if (email && email.endsWith('@slwildlife.lk') && !role) {
+    const allowedRoles = ['user', 'ranger', 'moderator', 'admin'];
+    let finalRole = allowedRoles.includes(role) ? role : 'user';
+    if (normalizedEmail.endsWith('@slwildlife.lk') && !role) {
       finalRole = 'ranger';
     }
 
-    const savedUser = await User.create({
-      fullName,
-      email,
-      phone, // Save the phone number
-      password,
-      role: finalRole,
-      departmentId: finalRole === 'ranger' ? departmentId : undefined
-    });
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password, salt);
 
-    // Generate token for immediate login
-    const token = jwt.sign({ id: savedUser._id, role: savedUser.role }, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '1d' });
+    const inserted = await query(
+      `INSERT INTO users (full_name, email, phone, password_hash, role, department_id)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [
+        fullName.trim(),
+        normalizedEmail,
+        normalizedPhone,
+        passwordHash,
+        finalRole,
+        finalRole === 'ranger' || finalRole === 'moderator' ? departmentId || null : null,
+      ]
+    );
+
+    const savedUser = formatUser(inserted.rows[0]);
+
+    const token = jwt.sign(
+      { id: savedUser.id, role: savedUser.role },
+      process.env.JWT_SECRET || 'fallback_secret',
+      { expiresIn: '1d' }
+    );
 
     res.status(201).json({
       message: 'User registered successfully!',
-      userId: savedUser._id,
+      userId: savedUser.id,
       role: savedUser.role,
-      token // Sending token so frontend can auto-login if needed
+      token,
+      user: savedUser,
     });
-
   } catch (err) {
-    console.error("Registration Error:", err);
+    console.error('Registration Error:', err);
+    if (err.code === '23505') {
+      return res.status(400).json({ message: 'User with this email or phone already exists' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -54,23 +79,34 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Please provide email and password' });
+    }
 
-    // 1. Find user by email
-    const user = await User.findOne({ email });
-    if (!user) return res.status(404).json({ message: 'User not found' });
+    const normalizedEmail = email.trim().toLowerCase();
+    const result = await query('SELECT * FROM users WHERE email = $1 LIMIT 1', [normalizedEmail]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
 
-    // 2. Check password using model method
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) return res.status(400).json({ message: 'Invalid credentials' });
+    const row = result.rows[0];
+    const isMatch = await bcrypt.compare(password, row.password_hash);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Invalid credentials' });
+    }
 
-    // 3. Generate Token (This is their "digital ID card" for the session)
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '1d' });
+    const user = formatUser(row);
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET || 'fallback_secret',
+      { expiresIn: '1d' }
+    );
 
-    // 4. Send back info (excluding password)
     res.json({
       token,
       user: {
-        id: user._id,
+        id: user.id,
+        _id: user.id,
         fullName: user.fullName,
         email: user.email,
         role: user.role,
@@ -78,11 +114,11 @@ router.post('/login', async (req, res) => {
         points: user.points,
         profileImage: user.profileImage,
         phone: user.phone,
-        address: user.address
-      }
+        address: user.address,
+      },
     });
-
   } catch (err) {
+    console.error('Login Error:', err);
     res.status(500).json({ error: err.message });
   }
 });

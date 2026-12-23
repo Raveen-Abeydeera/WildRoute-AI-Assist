@@ -1,98 +1,91 @@
-# 🌍 Wildroute PWA
+# WildRoute AI Assist
 
-Wildroute is a full-stack Progressive Web Application (PWA) built with the MERN stack designed for dynamic route mapping, location tracking, and geographic data management. It features interactive maps, secure user authentication, and reliable media handling. 
+A community-verified, retrieval-augmented Progressive Web Application (PWA) for reducing Human–Elephant Conflict (HEC) risk for road users in Sri Lanka.
 
-## ✨ Key Features
+- **Repository:** https://github.com/Raveen-Abeydeera/WildRoute-AI-Assist.git
+- **Frontend (Vercel):** https://wildroute-pwa-raveen-abeydeeras-projects.vercel.app
+- **Backend API (Render):** https://wildroute-pwa.onrender.com
 
-* **Interactive Mapping:** Dynamic map rendering and location tracking using **Leaflet** and **Mapbox**.
-* **Progressive Web App (PWA):** Fully installable on desktop and mobile devices with offline capabilities.
-* **Secure Authentication:** Robust user login and registration secured with **JWT** (JSON Web Tokens) and **bcrypt**.
-* **Media Management:** Seamless image uploading and cloud storage powered by **Cloudinary** and **Multer**.
-* **RESTful API:** A custom-built backend using Express and MongoDB to handle scalable data queries and user reporting.
-* **Responsive UI:** A modern, mobile-first frontend styled with **Tailwind CSS**.
+> **Advisory Disclaimer:** WildRoute AI Assist is an advisory safety tool and not an official warning system. In an emergency, contact the Sri Lanka Department of Wildlife Conservation (DWC) 24/7 hotline on **1992**.
 
-## 🛠️ Tech Stack
+---
 
-**Frontend (Client)**
-* React.js (Vite)
-* Tailwind CSS
-* React Router DOM
-* Leaflet & React-Leaflet
-* Mapbox GL
-* Axios
+## Architecture & Tech Stack
 
-**Backend (Server)**
-* Node.js & Express.js
-* MongoDB & Mongoose
-* JSON Web Tokens (JWT) & bcryptjs
-* Cloudinary & Multer (Image Storage)
-* CORS & Dotenv
+| Service | Technology | Responsibility |
+| :--- | :--- | :--- |
+| **Frontend (`client/`)** | React 19 (Vite PWA), Tailwind CSS, Leaflet.js / OpenStreetMap | Interactive sighting map, Drive Mode radar, sighting form, moderator dashboard, AI Assist chat popup, offline service worker |
+| **Map & Data API (`server/`)** | Node.js, Express 5, **PostgreSQL + PostGIS** (`pg`, hosted on **Neon.tech**), JWT, Cloudinary | User auth & role management, PostGIS GeoJSON sightings, anti-poaching coordinate generalization (~500m grid) & 4-hour expiry, moderator verification audit logs, `/api/chat` proxy & ingestion hook |
+| **AI Brain (`ai-service/` — Sprint 2)** | Python FastAPI, DistilBERT intent/entity model, **ChromaDB**, Ollama (**Llama 3**) | Query intent/entity extraction, RAG retrieval over DS1 research corpus + verified sightings, grounded answer generation |
+| **Live Ingestion Worker (Sprint 2)** | Python worker triggered on moderator verify | Embeds newly verified sightings into ChromaDB immediately |
 
+---
 
-## 🚀 Getting Started
+## Quick Start (Local Development)
 
-Follow these instructions to set up the project locally on your machine.
+### 1. Start PostgreSQL + PostGIS & ChromaDB via Docker
+```bash
+docker compose up -d
+```
 
-### Prerequisites
-Make sure you have the following installed:
-* [Node.js](https://nodejs.org/) (v16 or higher)
-* [MongoDB](https://www.mongodb.com/) (Local or Atlas)
-* A [Cloudinary](https://cloudinary.com/) account for image uploads
-
-### 1. Clone the Repository
-
-git clone [https://github.com/Raveen-Abeydeera/wildroute-pwa.git](https://github.com/Raveen-Abeydeera/wildroute-pwa.git)
-cd wildroute-pwa
-
-2. Backend Setup
-Navigate to the server directory, install dependencies, and set up your environment variables.
+### 2. Backend Setup (`server/`)
+```bash
 cd server
 npm install
+cp .env.example .env
+# Set DATABASE_URL (Neon.tech or local Docker PostGIS), JWT_SECRET, Cloudinary keys
+npm run db:init
+npm run dev
+```
 
-
-Create a .env file in the server directory and add the following variables:
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret_key
-CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-
-Start the backend server: npm run dev
-
-3. Frontend Setup
-Open a new terminal, navigate to the client directory, and install dependencies.
+### 3. Frontend Setup (`client/`)
+```bash
 cd client
 npm install
+cp .env.example .env
+npm run dev
+```
 
+---
 
-Create a .env file in the client directory (if you are using Mapbox APIs):
-VITE_MAPBOX_TOKEN=your_mapbox_access_token
-VITE_API_URL=http://localhost:5000/api
+## Cloud Deployment (Vercel + Render + Neon.tech)
 
-Start the frontend development server: npm run dev
+No custom `.app` domain is required.
 
+1. **Neon.tech (PostgreSQL + PostGIS):**
+   - Create a free Neon project and copy your pooled connection string (`DATABASE_URL=postgresql://...?sslmode=require`).
+   - Run `CREATE EXTENSION IF NOT EXISTS postgis;` once in the Neon SQL editor (the server also runs `server/db/schema.sql` automatically on boot).
+2. **Render (`wildroute-pwa.onrender.com`):**
+   - **Remove** `MONGO_URI`.
+   - **Add** `DATABASE_URL` (your Neon connection string) and `FRONTEND_URL=https://wildroute-pwa-raveen-abeydeeras-projects.vercel.app`.
+   - Keep `JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+   - Verify after deploy: `GET https://wildroute-pwa.onrender.com/api/health`
+3. **Vercel (`wildroute-pwa-raveen-abeydeeras-projects.vercel.app`):**
+   - Remove the expiring `wildroute.app` custom domain under **Settings → Domains** so Vercel serves directly on `*.vercel.app`.
+   - Set environment variable `VITE_API_URL=https://wildroute-pwa.onrender.com`.
 
-📂 Folder Structure
+---
 
-wildroute-pwa/
-├── client/                 # React Frontend
-│   ├── public/             # PWA assets (icons, manifest)
-│   ├── src/                # React components, pages, context, and styles
-│   ├── package.json        
-│   └── vite.config.js      # Vite & PWA configuration
-│
-└── server/                 # Node/Express Backend
-    ├── models/             # Mongoose schemas (User, Sighting, RiskZone)
-    ├── routes/             # Express API routes
-    ├── index.js            # Server entry point
-    └── package.json        
+## Folder Structure
 
-👨‍💻 Author
-Raveen Abeydeera
+```text
+WildRoute AI Assist/
+├── client/                  # React Vite PWA (Leaflet, Drive Mode, AI Assist overlay)
+│   ├── src/config/api.js    # Centralized Render API URL
+│   ├── vercel.json          # SPA client-side routing rewrite
+│   └── vite.config.js       # Vite & PWA service worker config
+├── server/                  # Express + PostgreSQL/PostGIS API
+│   ├── db/
+│   │   ├── schema.sql       # PostGIS tables, spatial indexes & anti-poaching grid
+│   │   ├── pool.js          # Neon/local pg connection pool
+│   │   ├── initDb.js        # Auto schema bootstrap
+│   │   └── formatters.js    # JSON/GeoJSON response formatters
+│   ├── middleware/          # Optional/required JWT & moderator guards
+│   ├── routes/              # auth, sightings, users, risk-zones, chat
+│   ├── services/            # Live RAG ingestion webhook hook
+│   └── index.js             # Express entry point with Vercel CORS allowlist
+└── docker-compose.yml       # Local PostGIS 16 + ChromaDB services
+```
 
-Website: raveenabeydeera.me
-
-LinkedIn: Raveen Abeydeera
-
-GitHub: @Raveen-Abeydeera
+## Author
+**Raveen Sandinu Abeydeera** (`st20315281` / `CL/BSCSD/35/60`) — BSc (Hons) Software Engineering Final Year Project (CIS 6035).

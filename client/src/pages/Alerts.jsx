@@ -1,109 +1,327 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API_URL } from '../config/api';
+import TopHeader from '../components/TopHeader';
+import BottomNav from '../components/BottomNav';
+import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
+
+const timeAgo = (dateString) => {
+  if (!dateString) return 'Just now';
+  const diff = Math.max(0, Math.floor((Date.now() - new Date(dateString).getTime()) / 60000));
+  if (diff < 1) return 'Just now';
+  if (diff < 60) return `${diff}m ago`;
+  return `${Math.floor(diff / 60)}h ago`;
+};
+
+const getCleanTitle = (desc) => {
+  if (!desc) return 'Elephant sighting reported along corridor';
+  if (desc.includes('Notes:')) {
+    const notes = desc.split('Notes:')[1]?.trim();
+    if (notes) return notes;
+  }
+  return desc;
+};
 
 export default function Alerts() {
-    const navigate = useNavigate();
-    const [alerts, setAlerts] = useState([]);
-    const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const [alerts, setAlerts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [scanning, setScanning] = useState(false);
+  const [filter, setFilter] = useState('all'); // 'all' | 'nearby' | 'high-risk'
+  const [selectedAlert, setSelectedAlert] = useState(null);
 
-    const API_URL = import.meta.env.VITE_API_URL || 'https://wildroute-pwa.onrender.com';
+  const fetchAlerts = useCallback(async () => {
+    setScanning(true);
+    if (isDemoSession()) {
+      setAlerts(DEMO_SIGHTINGS);
+      setLoading(false);
+      setTimeout(() => setScanning(false), 400);
+      return;
+    }
+    try {
+      const res = await axios.get(`${API_URL}/api/sightings`);
+      setAlerts(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error('Failed to fetch alerts', err);
+    } finally {
+      setLoading(false);
+      setTimeout(() => setScanning(false), 500);
+    }
+  }, [API_URL]);
 
-    // Fetch Live Active Sightings on Mount
-    useEffect(() => {
-        const fetchAlerts = async () => {
-            try {
-                // This fetches the same active < 4hr sightings used on the map!
-                const res = await axios.get(`${API_URL}/api/sightings`);
-                setAlerts(res.data);
-            } catch (err) {
-                console.error("Failed to fetch alerts", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchAlerts();
-    }, [API_URL]);
+  useEffect(() => {
+    fetchAlerts();
+  }, [fetchAlerts]);
 
-    // Helper function to calculate "10 mins ago", "2 hours ago", etc.
-    const timeAgo = (dateString) => {
-        const diff = Math.floor((new Date() - new Date(dateString)) / 60000); // in minutes
-        if (diff < 1) return 'Just now';
-        if (diff < 60) return `${diff} mins ago`;
-        return `${Math.floor(diff / 60)} hours ago`;
-    };
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter((alert) => {
+      if (filter === 'high-risk') {
+        return (
+          alert.status === 'verified' ||
+          (alert.description || '').toLowerCase().includes('aggressive')
+        );
+      }
+      if (filter === 'nearby') {
+        const ageMs = Date.now() - new Date(alert.createdAt).getTime();
+        return ageMs <= 2 * 60 * 60 * 1000;
+      }
+      return true;
+    });
+  }, [alerts, filter]);
 
-    return (
-        <div className="min-h-screen w-full bg-gray-100 dark:bg-[#17191c] font-sans text-gray-900 dark:text-white pb-24 transition-colors duration-300">
-            {/* Header */}
-            <header className="p-6 pt-8 bg-white/90 dark:bg-[#17191c]/90 backdrop-blur-md sticky top-0 z-20 border-b border-gray-200 dark:border-white/5">
-                <h1 className="text-2xl font-bold tracking-tight">System Alerts</h1>
-                <p className="text-gray-500 dark:text-white/50 text-xs uppercase tracking-widest mt-1">Live Threat Feed</p>
-            </header>
+  return (
+    <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
+      <TopHeader title="Alerts" variant="tab" />
 
-            {/* Alerts Feed */}
-            <div className="p-4 space-y-4">
-                {loading ? (
-                    <div className="flex flex-col items-center justify-center mt-20 opacity-50 animate-pulse">
-                        <span className="material-symbols-outlined text-4xl mb-2">radar</span>
-                        <p className="font-bold text-sm tracking-widest uppercase">Scanning Area...</p>
-                    </div>
-                ) : alerts.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center mt-20 opacity-50">
-                        <span className="material-symbols-outlined text-5xl mb-3 text-green-500">verified_user</span>
-                        <p className="font-bold text-lg">No Active Alerts</p>
-                        <p className="text-sm">The routes are currently clear.</p>
-                    </div>
-                ) : (
-                    alerts.map((alert) => (
-                        <div
-                            key={alert._id}
-                            onClick={() => navigate(`/sighting/${alert._id}`)}
-                            className={`p-4 rounded-xl flex gap-4 cursor-pointer shadow-sm transition-transform active:scale-[0.98] border ${alert.status === 'verified'
-                                    ? 'bg-red-50 dark:bg-[#E04040]/10 border-red-200 dark:border-[#E04040]/30'
-                                    : 'bg-orange-50 dark:bg-[#f59e0b]/10 border-orange-200 dark:border-[#f59e0b]/30'
-                                }`}
-                        >
-                            <span className={`material-symbols-outlined text-3xl ${alert.status === 'verified' ? 'text-[#E04040]' : 'text-[#f59e0b]'}`}>
-                                {alert.status === 'verified' ? 'warning' : 'campaign'}
+      <main className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1">
+        <div className="flex flex-col w-full max-w-2xl mx-auto px-margin pb-space-xl gap-space-md">
+          {/* Top Header & Live Status */}
+          <div className="flex items-center justify-between pt-space-md">
+            <div className="flex items-center gap-space-sm">
+              <h2 className="font-headline text-headline-lg uppercase tracking-tight text-on-surface">
+                Live Alerts
+              </h2>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-sm uppercase">
+                <span className="w-2 h-2 rounded-full bg-error animate-pulse" />
+                Live
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={fetchAlerts}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors font-label text-label-md active:scale-95"
+            >
+              <span
+                className={`material-symbols-outlined text-base ${scanning ? 'animate-spin' : ''}`}
+              >
+                radar
+              </span>
+              <span>Scan</span>
+            </button>
+          </div>
+
+          {/* Filter Tabs */}
+          <div
+            role="tablist"
+            aria-label="Alert filters"
+            className="flex items-center gap-space-sm overflow-x-auto no-scrollbar pb-1"
+          >
+            {[
+              { id: 'all', label: 'All Alerts' },
+              { id: 'nearby', label: 'Recent (<2h)' },
+              { id: 'high-risk', label: 'High Risk Zones' },
+            ].map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(tab.id)}
+                  className={`shrink-0 px-4 py-2 rounded-full font-label text-label-lg transition-all active:scale-95 ${
+                    active
+                      ? 'bg-primary-container text-on-primary-container shadow-sm'
+                      : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Chronological Alerts Feed */}
+          <div className="flex flex-col gap-space-md">
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-16 gap-3 text-on-surface-variant">
+                <span className="material-symbols-outlined text-4xl text-primary animate-spin">
+                  radar
+                </span>
+                <p className="font-label text-label-md uppercase tracking-widest">
+                  Scanning Corridors...
+                </p>
+              </div>
+            ) : filteredAlerts.length === 0 ? (
+              <div className="rounded-2xl bg-surface-container p-space-xl flex flex-col items-center text-center gap-space-sm shadow-sm border border-border-subtle/60">
+                <div className="w-16 h-16 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shadow-sm">
+                  <span
+                    className="material-symbols-outlined text-3xl"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                  >
+                    verified_user
+                  </span>
+                </div>
+                <h3 className="font-headline text-headline-md text-on-surface">No Active Alerts</h3>
+                <p className="font-body text-body-md text-on-surface-variant max-w-xs">
+                  All monitored corridors in this filter are currently clear of active elephant
+                  sightings.
+                </p>
+              </div>
+            ) : (
+              filteredAlerts.map((alert) => {
+                const isVerified = alert.status === 'verified';
+                const lat = alert.location?.coordinates?.[1];
+                const lng = alert.location?.coordinates?.[0];
+                return (
+                  <article
+                    key={alert._id}
+                    onClick={() => setSelectedAlert(alert)}
+                    className="group relative flex overflow-hidden rounded-2xl bg-surface-container shadow-md border border-border-subtle/60 hover:bg-surface-container-high transition-all cursor-pointer active:scale-[0.99]"
+                  >
+                    <div
+                      className={`w-1.5 shrink-0 ${
+                        isVerified ? 'bg-error' : 'bg-primary-container'
+                      }`}
+                    />
+                    <div className="flex flex-1 items-center justify-between gap-space-sm p-space-md min-w-0">
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <div className="flex items-center gap-space-sm flex-wrap">
+                          <span
+                            className={`px-2 py-0.5 rounded-lg font-label text-label-sm uppercase tracking-wider ${
+                              isVerified
+                                ? 'bg-error-container text-on-error-container'
+                                : 'bg-primary-container text-on-primary-container'
+                            }`}
+                          >
+                            {isVerified ? 'Critical Proximity' : 'Active Risk Zone'}
+                          </span>
+                          <span className="font-label text-label-sm text-on-surface-variant flex items-center gap-1">
+                            <span
+                              className={`material-symbols-outlined text-sm ${
+                                isVerified ? 'text-error' : 'text-primary'
+                              }`}
+                              style={{ fontVariationSettings: "'FILL' 1" }}
+                            >
+                              schedule
                             </span>
-
-                            <div className="flex-1">
-                                <h3 className={`font-bold ${alert.status === 'verified' ? 'text-[#E04040]' : 'text-[#f59e0b]'}`}>
-                                    {alert.status === 'verified' ? 'Verified Hazard' : 'Unverified Report'}
-                                </h3>
-
-                                {/* Parses the complex string just like we did for the Dashboard! */}
-                                <p className="text-sm text-gray-700 dark:text-white/80 mt-1 line-clamp-2">
-                                    {alert.description && alert.description.includes('Notes:')
-                                        ? alert.description.split('Notes:')[1].trim()
-                                        : (alert.description || "Elephant sighting reported.")}
-                                </p>
-
-                                <div className="flex justify-between items-center mt-3 pt-3 border-t border-black/5 dark:border-white/5">
-                                    <p className="text-[10px] text-gray-500 dark:text-white/40 uppercase font-bold tracking-wider">
-                                        {timeAgo(alert.createdAt)}
-                                    </p>
-                                    <p className="text-[10px] font-bold opacity-50 flex items-center gap-1 font-mono">
-                                        <span className="material-symbols-outlined text-[12px]">location_on</span>
-                                        {alert.location?.coordinates[1]?.toFixed(3)}, {alert.location?.coordinates[0]?.toFixed(3)}
-                                    </p>
-                                </div>
-                            </div>
+                            {timeAgo(alert.createdAt)}
+                          </span>
                         </div>
-                    ))
-                )}
+
+                        <h3 className="font-title text-title-md text-on-surface leading-snug line-clamp-2">
+                          {getCleanTitle(alert.description)}
+                        </h3>
+
+                        <div className="flex items-center gap-1.5 text-on-surface-variant font-mono text-body-sm">
+                          <span className="material-symbols-outlined text-base text-primary">
+                            route
+                          </span>
+                          <span className="truncate">
+                            {typeof lat === 'number' && typeof lng === 'number'
+                              ? `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`
+                              : 'Wildlife Corridor Telemetry'}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0">
+                        chevron_right
+                      </span>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          {/* Ranger Radio Sign-off / End of Feed */}
+          <div className="flex items-center justify-center gap-space-sm py-space-md text-on-surface-variant font-body text-body-sm">
+            <span className="material-symbols-outlined text-base text-primary">cell_tower</span>
+            <span>Synced with WildRoute &amp; Wildlife Ranger Telemetry</span>
+          </div>
+        </div>
+      </main>
+
+      {/* Sighting Details Quick Modal (Stitch Screen 8) */}
+      {selectedAlert && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedAlert(null);
+          }}
+          className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-neutral/45 backdrop-blur-sm p-0 sm:p-4"
+        >
+          <div className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-surface-container-low p-space-lg shadow-2xl border border-border-subtle flex flex-col gap-space-md">
+            <div className="w-9 h-1 rounded-full bg-outline-variant mx-auto sm:hidden" />
+
+            <div className="flex items-start justify-between gap-space-sm">
+              <div className="flex flex-col gap-1 min-w-0">
+                <span
+                  className={`self-start px-2.5 py-0.5 rounded-lg font-label text-label-sm uppercase ${
+                    selectedAlert.status === 'verified'
+                      ? 'bg-error-container text-on-error-container'
+                      : 'bg-primary-container text-on-primary-container'
+                  }`}
+                >
+                  {selectedAlert.status === 'verified' ? 'Critical Proximity' : 'Active Risk Zone'}
+                </span>
+                <h3 className="font-headline text-headline-md text-on-surface">
+                  {getCleanTitle(selectedAlert.description)}
+                </h3>
+                <p className="font-mono text-body-sm text-on-surface-variant">
+                  {selectedAlert.location?.coordinates?.[1]?.toFixed(4)}° N,{' '}
+                  {selectedAlert.location?.coordinates?.[0]?.toFixed(4)}° E •{' '}
+                  {timeAgo(selectedAlert.createdAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setSelectedAlert(null)}
+                className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
             </div>
 
-            {/* Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 z-50 pb-8 pt-4 px-6 bg-white/90 dark:bg-[#17191c]/90 backdrop-blur-xl border-t border-gray-200 dark:border-white/5">
-                <div className="flex items-center justify-between max-w-md mx-auto">
-                    <button onClick={() => navigate('/dashboard')} className="flex flex-col items-center gap-1 opacity-40 hover:opacity-100"><span className="material-symbols-outlined">explore</span></button>
-                    <button onClick={() => navigate('/saved')} className="flex flex-col items-center gap-1 opacity-40 hover:opacity-100"><span className="material-symbols-outlined">bookmark</span></button>
-                    <div className="flex flex-col items-center gap-1"><div className="bg-[#19cee6]/10 p-2 rounded-xl"><span className="material-symbols-outlined text-[#19cee6]" style={{ fontVariationSettings: "'FILL' 1" }}>notifications</span></div></div>
-                    <button onClick={() => navigate('/profile')} className="flex flex-col items-center gap-1 opacity-40 hover:opacity-100"><span className="material-symbols-outlined">account_circle</span></button>
-                </div>
-            </nav>
+            {selectedAlert.imageUrl && (
+              <img
+                src={selectedAlert.imageUrl}
+                alt="Sighting preview"
+                className="w-full h-36 rounded-xl object-cover bg-surface-container"
+              />
+            )}
+
+            <div className="flex items-center gap-space-sm bg-surface-container p-space-md rounded-xl">
+              <span className="material-symbols-outlined text-primary">campaign</span>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Reduce speed to 20 km/h. Keep headlights on low beam and maintain at least 50m–100m
+                distance from wild elephants.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-space-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  const targetId = selectedAlert._id;
+                  setSelectedAlert(null);
+                  navigate(`/sighting/${targetId}`);
+                }}
+                className="h-12 rounded-xl bg-primary-container text-on-primary-container font-label text-label-md uppercase tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+              >
+                <span className="material-symbols-outlined text-lg">visibility</span>
+                <span>Full Details</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedAlert(null);
+                  navigate('/drive');
+                }}
+                className="h-12 rounded-xl bg-secondary-container text-on-secondary-container font-label text-label-md uppercase tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+              >
+                <span className="material-symbols-outlined text-lg">navigation</span>
+                <span>Drive Mode</span>
+              </button>
+            </div>
+          </div>
         </div>
-    );
+      )}
+
+      <BottomNav />
+      <AiAssistantOverlay hasBottomNav={true} activeAlertCount={alerts.length} />
+    </div>
+  );
 }

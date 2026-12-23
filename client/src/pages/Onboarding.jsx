@@ -1,109 +1,210 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const slides = [
-    {
-        id: 1,
-        icon: 'security',
-        title: 'Stay Safe',
-        description: 'Real-time monitoring and safety alerts for elephant-dense regions to protect both humans and wildlife.',
-        image: '/Onbaordingscreen1.png'
-    },
-    {
-        id: 2,
-        icon: 'alt_route',
-        title: 'Smart Routing',
-        description: 'Avoid the red, follow the green. Our system reroutes you around active elephant crossings.',
-        image: '/Onbaordingscreen2.png'
-    },
-    {
-        id: 3,
-        icon: 'share_location',
-        title: 'Community Driven',
-        description: 'Report sightings to earn points and help fellow rangers navigate safely.',
-        image: '/Onbaordingscreen3.png'
-    }
+const SLIDES = [
+  {
+    id: 0,
+    image: '/Onbaordingscreen1.png',
+    pinIcon: 'pets',
+    pinBg: 'bg-primary-container text-on-primary-container',
+    pingBg: 'bg-primary-container/25',
+    pillDot: 'bg-primary-container',
+    pillText: 'Corridor B4 • 400m Ahead',
+    badgeIcon: 'warning',
+    badgeClass: 'bg-primary-container/15 text-primary',
+    badgeLabel: 'Live Corridor Intelligence',
+    title: 'Real-Time Elephant Sighting Map & Risk Zones',
+    description:
+      'Spot active elephant herds along your route before you reach them. High-visibility corridor alerts keep every mile predictable.',
+  },
+  {
+    id: 1,
+    image: '/Onbaordingscreen2.png',
+    pinIcon: 'volume_up',
+    pinBg: 'bg-secondary-container text-on-secondary-container',
+    pingBg: 'bg-secondary/20',
+    pillDot: 'bg-secondary',
+    pillText: 'Audio Alert Active',
+    badgeIcon: 'directions_car',
+    badgeClass: 'bg-secondary-container text-on-secondary-container',
+    badgeLabel: 'Zero-Distraction Safety',
+    title: 'Hands-Free Drive Mode with Live Proximity Audio Alarms',
+    description:
+      'Keep your eyes on the road. Automatic voice and chime alerts warn you when approaching an active wildlife crossing zone at dusk or night.',
+  },
+  {
+    id: 2,
+    image: '/Onbaordingscreen3.png',
+    pinIcon: 'campaign',
+    pinBg: 'bg-primary text-on-primary',
+    pingBg: 'bg-primary/20',
+    pillDot: 'bg-primary',
+    pillText: 'Verified Ranger Network',
+    badgeIcon: 'shield',
+    badgeClass: 'bg-primary-container/15 text-primary',
+    badgeLabel: 'Community & Rangers',
+    title: 'Community Reporting & Wildlife Ranger Coordination',
+    description:
+      'Log sightings in one tap to protect fellow drivers and alert nearby wildlife rangers for rapid corridor response.',
+  },
 ];
 
 export default function Onboarding() {
-    const navigate = useNavigate();
-    const [currentSlide, setCurrentSlide] = useState(0);
+  const navigate = useNavigate();
+  const [currentSlide, setCurrentSlide] = useState(0);
 
-    const handleNext = () => {
-        if (currentSlide < slides.length - 1) {
-            setCurrentSlide(currentSlide + 1);
-        } else {
-            navigate('/signup'); // Finish onboarding -> Go to Sign Up
-        }
-    };
+  const slide = SLIDES[currentSlide];
 
-    return (
-        <div className="relative h-screen w-full flex flex-col bg-white dark:bg-[#101214] font-sans text-gray-900 dark:text-white overflow-hidden transition-colors duration-300">
+  const handleNext = () => {
+    if (currentSlide < SLIDES.length - 1) {
+      setCurrentSlide((prev) => prev + 1);
+    } else {
+      navigate('/signup');
+    }
+  };
 
-            {/* Top Bar */}
-            <div className="flex items-center justify-between p-6 z-20">
-                <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden">
-                        <img src="/pwa-192x192.png" alt="WildRoute Logo" className="w-full h-full object-contain" />
-                    </div>
-                    <span className="text-xs font-bold tracking-widest uppercase text-gray-500 dark:opacity-70">WildRoute</span>
-                </div>
-                <button onClick={() => navigate('/signup')} className="text-gray-400 dark:text-[#9bbbbf] text-sm font-bold hover:text-[#19664d] dark:hover:text-white transition-colors">
-                    Skip
-                </button>
-            </div>
+  return (
+    <main className="min-h-screen w-full bg-surface text-on-surface font-body pt-safe pb-safe flex flex-col">
+      <div className="flex flex-col w-full max-w-lg mx-auto flex-1">
+        {/* Top Hero Illustration Container */}
+        <div className="relative w-full h-[380px] sm:h-[420px] overflow-hidden shrink-0">
+          {SLIDES.map((s, idx) => (
+            <div
+              key={s.id}
+              className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${
+                idx === currentSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <div
+                className="w-full h-full bg-cover bg-center"
+                style={{ backgroundImage: `url(${s.image})` }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-surface/60 via-transparent to-surface" />
 
-            {/* Main Content Area */}
-            <div className="flex-1 flex flex-col justify-center px-6 z-10 relative">
-
-                {/* Image Card */}
-                <div className="relative w-full aspect-[4/5] bg-gray-100 dark:bg-[#1B1E20] border border-gray-200 dark:border-white/10 rounded-3xl overflow-hidden shadow-2xl mb-8 group">
-                    <div
-                        className="absolute inset-0 bg-cover bg-center transition-all duration-500 ease-in-out"
-                        style={{ backgroundImage: `url(${slides[currentSlide].image})` }}
+              {/* Interactive Overlay Pin & Status Pill */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+                <div className="relative flex items-center justify-center">
+                  <span className={`absolute w-24 h-24 rounded-full ${s.pingBg} animate-ping`} />
+                  {idx === 0 && (
+                    <span className="absolute w-16 h-16 rounded-full bg-error-container/40" />
+                  )}
+                  <div
+                    className={`relative z-10 w-12 h-12 rounded-full ${s.pinBg} flex items-center justify-center shadow-xl`}
+                  >
+                    <span
+                      className="material-symbols-outlined text-[24px]"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
                     >
-                        <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-transparent to-transparent dark:from-[#101214] dark:via-transparent dark:to-transparent"></div>
-                    </div>
-
-                    {/* Floating Badge */}
-                    <div className="absolute top-4 left-4 bg-white/90 dark:bg-[#19664d]/90 backdrop-blur-md px-3 py-1 rounded-full border border-gray-200 dark:border-white/20 shadow-sm">
-                        <span className="text-[10px] font-bold tracking-tighter uppercase flex items-center gap-1 text-[#19664d] dark:text-white">
-                            <span className="material-symbols-outlined text-xs">{slides[currentSlide].icon}</span>
-                            Feature {currentSlide + 1}
-                        </span>
-                    </div>
+                      {s.pinIcon}
+                    </span>
+                  </div>
                 </div>
-
-                {/* Text Content */}
-                <div className="text-center space-y-4">
-                    <h2 className="text-3xl font-extrabold tracking-tight transition-all duration-300">
-                        {slides[currentSlide].title}
-                    </h2>
-                    <p className="text-gray-500 dark:text-[#9bbbbf] text-sm leading-relaxed max-w-xs mx-auto min-h-[60px]">
-                        {slides[currentSlide].description}
-                    </p>
+                <div className="mt-2.5 px-3 py-1 rounded-full bg-surface-container-highest/90 backdrop-blur-md shadow-md flex items-center gap-1.5">
+                  <span className={`w-2 h-2 rounded-full ${s.pillDot}`} />
+                  <span className="font-label text-label-sm uppercase text-on-surface tracking-wider whitespace-nowrap">
+                    {s.pillText}
+                  </span>
                 </div>
-
-                {/* Dots Indicator */}
-                <div className="flex w-full justify-center gap-2 py-8">
-                    {slides.map((_, index) => (
-                        <div
-                            key={index}
-                            className={`h-1.5 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-8 bg-[#19664d]' : 'w-2 bg-gray-300 dark:bg-[#3c595d]'}`}
-                        ></div>
-                    ))}
-                </div>
-
-                {/* Action Button */}
-                <button
-                    onClick={handleNext}
-                    className="w-full bg-[#19664d] hover:bg-[#14523d] text-white font-bold py-4 rounded-xl shadow-xl shadow-[#19664d]/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 mb-8"
-                >
-                    {currentSlide === slides.length - 1 ? 'Get Started' : 'Next'}
-                    <span className="material-symbols-outlined text-xl">arrow_forward</span>
-                </button>
-
+              </div>
             </div>
+          ))}
+
+          {/* Top Bar: Brand Pill & Skip Button */}
+          <div className="relative z-20 flex items-center justify-between px-space-md pt-space-md">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container/85 backdrop-blur-md shadow-sm">
+              <span
+                className="material-symbols-outlined text-primary text-[18px]"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                explore
+              </span>
+              <span className="font-label text-label-md uppercase tracking-wider text-on-surface">
+                WildRoute
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="px-3.5 py-1.5 rounded-full bg-surface-container/85 backdrop-blur-md font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors shadow-sm"
+            >
+              Skip
+            </button>
+          </div>
         </div>
-    );
+
+        {/* Bottom Sheet Card */}
+        <div className="relative z-20 -mt-6 flex-1 bg-surface-container-low rounded-t-2xl px-space-lg pt-space-lg pb-space-xl flex flex-col justify-between shadow-xl border-t border-border-subtle/50">
+          <div>
+            {/* Drag Handle Indicator */}
+            <div className="w-9 h-1 rounded-full bg-surface-container-highest mx-auto mb-space-md" />
+
+            {/* Slide Content Container */}
+            <div className="min-h-[168px] flex flex-col justify-center">
+              <div className={`inline-flex self-start items-center gap-1.5 px-2.5 py-1 rounded-lg ${slide.badgeClass} mb-space-sm`}>
+                <span
+                  className="material-symbols-outlined text-[14px]"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  {slide.badgeIcon}
+                </span>
+                <span className="font-label text-label-sm uppercase tracking-wider">
+                  {slide.badgeLabel}
+                </span>
+              </div>
+              <h1 className="font-headline text-headline-lg text-on-surface mb-space-sm">
+                {slide.title}
+              </h1>
+              <p className="font-body text-body-md text-on-surface-variant">
+                {slide.description}
+              </p>
+            </div>
+          </div>
+
+          {/* Pagination Dots & Primary CTA */}
+          <div className="mt-space-lg flex flex-col gap-space-md">
+            <div
+              role="tablist"
+              aria-label="Onboarding slides"
+              className="flex items-center justify-center gap-2.5"
+            >
+              {SLIDES.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-label={`Slide ${idx + 1}`}
+                  aria-selected={idx === currentSlide}
+                  onClick={() => setCurrentSlide(idx)}
+                  className={`h-2.5 rounded-full transition-all duration-300 ${
+                    idx === currentSlide
+                      ? 'w-7 bg-secondary'
+                      : 'w-2.5 bg-surface-container-highest'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              className="w-full h-12 rounded-xl bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-lg flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition-all"
+            >
+              <span>{currentSlide === SLIDES.length - 1 ? 'Get Started' : 'Next'}</span>
+              <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </button>
+
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="font-label text-label-md text-on-surface-variant hover:text-primary transition-colors"
+              >
+                Already have an account? <span className="text-primary font-bold">Log In</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }

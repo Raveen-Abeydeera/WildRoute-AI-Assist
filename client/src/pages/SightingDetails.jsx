@@ -1,163 +1,501 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { MapContainer, TileLayer, Marker, Circle } from 'react-leaflet';
 import axios from 'axios';
+import { API_URL } from '../config/api';
+import TopHeader from '../components/TopHeader';
+import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
+import 'leaflet/dist/leaflet.css';
+
+const formatTimeAgo = (dateStr) => {
+  if (!dateStr) return 'Just now';
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} mins ago`;
+  return `${Math.floor(mins / 60)} hrs ago`;
+};
+
+const parseDescription = (desc = '') => {
+  let count = 'Elephant Sighting';
+  let behavior = 'Active Movement';
+  let notes = desc || 'Wild elephant spotted along corridor. Reduce speed and keep safe distance.';
+
+  if (desc.includes('|')) {
+    const parts = desc.split('|').map((p) => p.trim());
+    parts.forEach((p) => {
+      if (p.startsWith('Count:')) count = `${p.replace('Count:', '').trim()} Elephants`;
+      else if (p.startsWith('Behavior:')) behavior = p.replace('Behavior:', '').trim();
+      else if (p.startsWith('Notes:')) notes = p.replace('Notes:', '').trim();
+    });
+  }
+  return { count, behavior, notes };
+};
 
 export default function SightingDetails() {
-    const { id } = useParams(); // Get the ID from the URL
-    const navigate = useNavigate();
-    const [sighting, setSighting] = useState(null);
-    const [loading, setLoading] = useState(true);
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [sighting, setSighting] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState('');
+  const [isSaved, setIsSaved] = useState(false);
 
-    const API_URL = import.meta.env.VITE_API_URL || 'https://wildroute-pwa.onrender.com';
-    const storedUser = JSON.parse(localStorage.getItem('user'));
-    const userId = storedUser?._id || storedUser?.id;
+  let storedUser = null;
+  try {
+    storedUser = JSON.parse(localStorage.getItem('user'));
+  } catch {
+    storedUser = null;
+  }
+  const userId = storedUser?._id || storedUser?.id;
 
-    useEffect(() => {
-        const fetchSighting = async () => {
-            try {
-                const res = await axios.get(`${API_URL}/api/sightings/${id}`);
-                setSighting(res.data);
-            } catch (err) {
-                console.error("Error fetching sighting", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchSighting();
-    }, [id, API_URL]);
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2800);
+  };
 
-    const handleConfirm = async () => {
-        try {
-            const res = await axios.post(`${API_URL}/api/sightings/${id}/confirm`, { userId });
-            setSighting(res.data);
-            alert("Thanks! The warning has been extended for other drivers.");
-        } catch (err) {
-            // NEW: Show the actual backend error!
-            alert(err.response?.data?.message || "Failed to confirm sighting.");
-        }
+  useEffect(() => {
+    const fetchSighting = async () => {
+      if (isDemoSession()) {
+        const match = DEMO_SIGHTINGS.find((s) => s._id === id) || DEMO_SIGHTINGS[0];
+        setSighting(match);
+        setLoading(false);
+        return;
+      }
+      try {
+        const res = await axios.get(`${API_URL}/api/sightings/${id}`);
+        setSighting(res.data);
+      } catch (err) {
+        console.error('Error fetching sighting', err);
+      } finally {
+        setLoading(false);
+      }
     };
+    fetchSighting();
 
-    const handleSafe = async () => {
-        try {
-            const res = await axios.post(`${API_URL}/api/sightings/${id}/safe`, { userId });
-            setSighting(res.data);
-            if (res.data.status === 'resolved') {
-                alert("Safe Zone Confirmed! This alert has been cleared from the map.");
-                navigate('/dashboard'); // Go back to map
-            } else {
-                alert(`Vote counted! ${3 - res.data.safeVotes.length} more votes needed to clear this alert.`);
-            }
-        } catch (err) {
-            // NEW: Show the actual backend error!
-            alert(err.response?.data?.message || "Failed to submit vote.");
-        }
-    };
+    try {
+      const saved = JSON.parse(localStorage.getItem('wildroute_saved_sightings') || '[]');
+      setIsSaved(saved.some((s) => (s._id || s.id) === id));
+    } catch {
+      setIsSaved(false);
+    }
+  }, [id, API_URL]);
 
-    if (loading) return <div className="h-screen flex items-center justify-center dark:bg-[#131f18] text-white">Loading...</div>;
-    if (!sighting) return <div className="h-screen flex items-center justify-center text-white">Sighting not found.</div>;
+  const handleToggleSave = () => {
+    if (!sighting) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem('wildroute_saved_sightings') || '[]');
+      const exists = saved.some((s) => (s._id || s.id) === sighting._id);
+      let next;
+      if (exists) {
+        next = saved.filter((s) => (s._id || s.id) !== sighting._id);
+        setIsSaved(false);
+        showToast('Removed from saved sightings.');
+      } else {
+        const parsed = parseDescription(sighting.description);
+        next = [
+          {
+            _id: sighting._id,
+            title: parsed.notes || parsed.count,
+            locationText: `${sighting.location?.coordinates?.[1]?.toFixed(4) || 'N/A'}° N, ${
+              sighting.location?.coordinates?.[0]?.toFixed(4) || 'N/A'
+            }° E`,
+            status: sighting.status,
+            createdAt: sighting.createdAt,
+            imageUrl: sighting.imageUrl || null,
+          },
+          ...saved,
+        ];
+        setIsSaved(true);
+        showToast('Sighting saved to your corridor log.');
+      }
+      localStorage.setItem('wildroute_saved_sightings', JSON.stringify(next));
+    } catch {
+      showToast('Unable to update saved sightings.');
+    }
+  };
 
-    // Default image if none exists
-    const bgImage = sighting.imageUrl || "https://images.unsplash.com/photo-1581852017103-68accd557203?q=80&w=1000&auto=format&fit=crop";
+  const handleShare = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    }
+    showToast('Alert link copied for nearby drivers.');
+  };
 
+  const handleCopyGps = (gpsString) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(gpsString).catch(() => {});
+    }
+    showToast(`GPS coordinates copied: ${gpsString}`);
+  };
+
+  const handleConfirm = async () => {
+    if (isDemoSession()) {
+      setSighting((prev) => ({
+        ...prev,
+        confirmations: [...(prev.confirmations || []), userId || 'demo-user'],
+      }));
+      showToast('Thank you! Sighting timer refreshed for nearby drivers.');
+      return;
+    }
+    try {
+      const res = await axios.post(`${API_URL}/api/sightings/${id}/confirm`, { userId });
+      setSighting(res.data);
+      showToast('Thank you! Sighting timer refreshed for nearby drivers.');
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to confirm sighting.');
+    }
+  };
+
+  const handleSafe = async () => {
+    if (isDemoSession()) {
+      setSighting((prev) => ({
+        ...prev,
+        safeVotes: [...(prev.safeVotes || []), userId || 'demo-user'],
+      }));
+      showToast('Vote counted! Rangers will verify shortly.');
+      return;
+    }
+    try {
+      const res = await axios.post(`${API_URL}/api/sightings/${id}/safe`, { userId });
+      setSighting(res.data);
+      if (res.data.status === 'resolved') {
+        showToast('Safe Zone Confirmed! Alert cleared from the map.');
+        setTimeout(() => navigate('/dashboard'), 1200);
+      } else {
+        showToast(
+          `Vote counted! ${Math.max(0, 3 - (res.data.safeVotes?.length || 0))} more votes needed to clear.`
+        );
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to submit safe vote.');
+    }
+  };
+
+  if (loading) {
     return (
-        <div className="relative flex min-h-screen w-full flex-col bg-[#f6f8f7] dark:bg-[#131f18] overflow-x-hidden shadow-2xl font-sans text-slate-900 dark:text-slate-100">
-            {/* Header */}
-            <div className="flex items-center p-4 sticky top-0 z-10 border-b border-[#2ecc70]/10 bg-[#f6f8f7] dark:bg-[#131f18]">
-                <div onClick={() => navigate(-1)} className="flex size-10 items-center justify-center rounded-full hover:bg-[#2ecc70]/10 cursor-pointer">
-                    <span className="material-symbols-outlined">arrow_back</span>
-                </div>
-                <h2 className="text-lg font-bold leading-tight tracking-tight flex-1 text-center pr-10">Sighting Details</h2>
-            </div>
-
-            <div className="flex-1 overflow-y-auto">
-                {/* Hero Image Section */}
-                <div className="relative bg-cover bg-center flex flex-col justify-end min-h-[250px] aspect-video bg-[#1e272e]"
-                    style={{ backgroundImage: `linear-gradient(to top, rgba(19, 31, 24, 0.9) 0%, rgba(19, 31, 24, 0) 50%), url("${bgImage}")` }}>
-
-                    {sighting.status === 'verified' && (
-                        <div className="absolute top-4 left-4">
-                            <div className="flex items-center gap-1.5 rounded-full bg-[#2ecc70] px-3 py-1 shadow-lg">
-                                <span className="material-symbols-outlined text-[16px] text-white">verified_user</span>
-                                <span className="text-[12px] font-bold uppercase tracking-wider text-white">Verified</span>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="p-4 space-y-2">
-                        {/* 1. Parse the complex description string into an array */}
-                        {sighting.description && sighting.description.includes('|') ? (
-                            <div className="flex flex-wrap gap-2 mb-2">
-                                {sighting.description.split('|').map((part, index) => {
-                                    // Make "Count:" and "Behavior:" look like tags!
-                                    if (part.includes('Notes:')) return null; // Hide notes from tags
-                                    return (
-                                        <span key={index} className="bg-white/20 backdrop-blur-md text-white px-2 py-1 rounded text-xs font-bold border border-white/10">
-                                            {part.trim()}
-                                        </span>
-                                    );
-                                })}
-                            </div>
-                        ) : null}
-
-                        {/* 2. Show the actual Notes as the main title */}
-                        <h1 className="text-white text-xl font-bold leading-tight">
-                            {sighting.description ? sighting.description.split('Notes:')[1]?.trim() || sighting.description : "Wild Elephant Sighting"}
-                        </h1>
-
-                        <p className="text-[#2ecc70] font-medium text-sm flex items-center gap-1">
-                            <span className="material-symbols-outlined text-sm">location_on</span>
-                            Lat: {sighting.location?.coordinates?.[1]?.toFixed(4) || "N/A"}, Lng: {sighting.location?.coordinates?.[0]?.toFixed(4) || "N/A"}
-                        </p>
-                    </div>
-                </div>
-
-                {/* Quick Stats */}
-                <div className="grid grid-cols-2 gap-3 p-4">
-                    <div className="flex flex-col gap-1 rounded-xl p-4 bg-[#2ecc70]/10 border border-[#2ecc70]/20">
-                        <div className="flex items-center gap-2 text-[#2ecc70]">
-                            <span className="material-symbols-outlined text-xl">groups</span>
-                            <p className="text-xs font-bold uppercase tracking-wider">Confirmations</p>
-                        </div>
-                        <p className="text-lg font-bold leading-tight mt-1">{sighting.confirmations?.length || 0} People</p>
-                    </div>
-                    <div className="flex flex-col gap-1 rounded-xl p-4 bg-red-500/10 border border-red-500/20">
-                        <div className="flex items-center gap-2 text-red-500">
-                            <span className="material-symbols-outlined text-xl">warning</span>
-                            <p className="text-xs font-bold uppercase tracking-wider">Status</p>
-                        </div>
-                        <p className="text-lg font-bold leading-tight mt-1 uppercase">{sighting.status}</p>
-                    </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="px-4 py-6 flex flex-col gap-3">
-                    <button
-                        onClick={handleConfirm}
-                        disabled={sighting.confirmations?.includes(userId) || sighting.user?._id === userId}
-                        className={`w-full font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors ${sighting.user?._id === userId ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed' :
-                                sighting.confirmations?.includes(userId) ? 'bg-gray-500 text-white cursor-not-allowed' :
-                                    'bg-[#2ecc70] hover:bg-[#2ecc70]/90 text-white'
-                            }`}
-                    >
-                        <span className="material-symbols-outlined">visibility</span>
-                        {sighting.user?._id === userId ? 'Your Report' :
-                            sighting.confirmations?.includes(userId) ? 'You Confirmed This' : 'I See It Too'}
-                    </button>
-
-                    <button
-                        onClick={handleSafe}
-                        disabled={sighting.safeVotes?.includes(userId) || sighting.user?._id === userId}
-                        className={`w-full font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors border ${sighting.user?._id === userId ? 'bg-gray-200/10 dark:bg-gray-800/50 text-gray-400 border-gray-400/20 cursor-not-allowed' :
-                                sighting.safeVotes?.includes(userId) ? 'bg-gray-500/10 text-gray-400 border-gray-500/30 cursor-not-allowed' :
-                                    'bg-[#2ecc70]/10 hover:bg-[#2ecc70]/20 text-[#2ecc70] border-[#2ecc70]/30'
-                            }`}
-                    >
-                        <span className="material-symbols-outlined">check_circle</span>
-                        {sighting.user?._id === userId ? 'Author Cannot Vote' :
-                            sighting.safeVotes?.includes(userId) ? 'Voted Safe' : 'Safe Now'}
-                    </button>
-                </div>
-            </div>
+      <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+        <TopHeader title="Sighting Details" variant="stack" />
+        <div className="flex-1 flex flex-col items-center justify-center pt-16 gap-3">
+          <span className="material-symbols-outlined text-4xl text-primary animate-spin">
+            progress_activity
+          </span>
+          <span className="font-label text-label-md uppercase text-on-surface-variant">
+            Loading Corridor Report...
+          </span>
         </div>
+      </div>
     );
+  }
+
+  if (!sighting) {
+    return (
+      <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+        <TopHeader title="Sighting Details" variant="stack" />
+        <div className="flex-1 flex flex-col items-center justify-center pt-16 px-margin text-center gap-space-md">
+          <span className="material-symbols-outlined text-5xl text-outline">search_off</span>
+          <h2 className="font-headline text-headline-md text-on-surface">Sighting Not Found</h2>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="px-6 h-12 rounded-xl bg-primary-container text-on-primary-container font-label text-label-lg"
+          >
+            Back to Explore Map
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const parsed = parseDescription(sighting.description);
+  const lat = sighting.location?.coordinates?.[1];
+  const lng = sighting.location?.coordinates?.[0];
+  const gpsString =
+    typeof lat === 'number' && typeof lng === 'number'
+      ? `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`
+      : 'Coordinates unavailable';
+  const isVerified = sighting.status === 'verified';
+  const isAuthor = sighting.user?._id === userId;
+  const alreadyConfirmed = sighting.confirmations?.includes(userId);
+  const alreadyVotedSafe = sighting.safeVotes?.includes(userId);
+
+  return (
+    <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
+      <TopHeader title="Sighting Details" variant="stack" />
+
+      <main className="flex flex-col relative w-full pt-16 pb-space-xl bg-surface flex-1">
+        <div className="flex flex-col w-full max-w-2xl mx-auto">
+          {/* Full-width Header Photo with Overlay Controls */}
+          <div className="relative w-full h-64 bg-surface-container-high overflow-hidden">
+            {sighting.imageUrl ? (
+              <img
+                src={sighting.imageUrl}
+                alt="Wildlife sighting evidence"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-primary-container via-secondary-container to-tertiary flex flex-col items-center justify-center text-white/80">
+                <span
+                  className="material-symbols-outlined text-6xl"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  pets
+                </span>
+                <span className="font-label text-label-sm uppercase tracking-widest mt-2">
+                  Field Corridor Report
+                </span>
+              </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/25 to-surface/55" />
+
+            {/* Top Overlay Controls */}
+            <div className="absolute top-space-md inset-x-margin flex items-center justify-between">
+              <button
+                type="button"
+                aria-label="Go Back"
+                onClick={() => navigate(-1)}
+                className="w-11 h-11 rounded-full bg-surface/85 backdrop-blur-md flex items-center justify-center text-on-surface shadow-md active:scale-95 transition-transform"
+              >
+                <span className="material-symbols-outlined">arrow_back</span>
+              </button>
+              <div className="flex items-center gap-space-sm">
+                <button
+                  type="button"
+                  aria-label="Save Sighting"
+                  onClick={handleToggleSave}
+                  className={`w-11 h-11 rounded-full bg-surface/85 backdrop-blur-md flex items-center justify-center shadow-md active:scale-95 transition-transform ${
+                    isSaved ? 'text-primary' : 'text-on-surface'
+                  }`}
+                >
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontVariationSettings: isSaved ? "'FILL' 1" : "'FILL' 0" }}
+                  >
+                    bookmark
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Share Sighting"
+                  onClick={handleShare}
+                  className="w-11 h-11 rounded-full bg-surface/85 backdrop-blur-md flex items-center justify-center text-on-surface shadow-md active:scale-95 transition-transform"
+                >
+                  <span className="material-symbols-outlined">share</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Bottom Verified & Timestamp Chips */}
+            <div className="absolute bottom-space-md inset-x-margin flex items-center justify-between gap-space-sm">
+              <div className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-secondary-container text-on-secondary-container shadow-sm">
+                <span
+                  className="material-symbols-outlined text-body-sm"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  {isVerified ? 'verified' : 'pending_actions'}
+                </span>
+                <span className="font-label text-label-sm uppercase">
+                  {isVerified ? 'Verified by Ranger' : 'Pending Verification'}
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface/90 backdrop-blur-md text-on-surface">
+                <span className="material-symbols-outlined text-body-sm text-primary">schedule</span>
+                <span className="font-label text-label-sm">{formatTimeAgo(sighting.createdAt)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Critical Proximity Alert Banner */}
+          <div className="mx-margin mt-space-md rounded-2xl bg-error-container text-on-error-container px-space-md py-space-sm shadow-lg flex items-center justify-between gap-space-sm">
+            <div className="flex items-center gap-space-sm min-w-0">
+              <span className="relative flex h-3 w-3 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-error opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-error" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-headline text-headline-sm uppercase tracking-wide truncate">
+                  {isVerified ? 'CRITICAL PROXIMITY ALERT' : 'ACTIVE CORRIDOR ADVISORY'}
+                </p>
+                <p className="font-body text-body-sm opacity-90 truncate">
+                  Reduce speed to 20 km/h • Dim headlights near wildlife
+                </p>
+              </div>
+            </div>
+            <span
+              className="material-symbols-outlined shrink-0"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              warning
+            </span>
+          </div>
+
+          {/* Main Content Stack */}
+          <div className="px-margin mt-space-md flex flex-col gap-space-md">
+            {/* Location & GPS Card */}
+            <div className="rounded-2xl bg-surface-container p-space-md shadow-md border border-border-subtle/60 flex flex-col gap-space-sm">
+              <div className="flex items-start justify-between gap-space-sm">
+                <div className="min-w-0">
+                  <p className="font-label text-label-sm uppercase text-primary">Corridor Location</p>
+                  <h2 className="font-headline text-headline-md text-on-surface mt-0.5">
+                    {parsed.notes}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Copy GPS Coordinates"
+                  onClick={() => handleCopyGps(gpsString)}
+                  className="shrink-0 w-10 h-10 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface flex items-center justify-center active:scale-95 transition-transform"
+                >
+                  <span className="material-symbols-outlined text-title-md">content_copy</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-space-xs text-on-surface-variant">
+                <span className="material-symbols-outlined text-body-md text-primary">
+                  my_location
+                </span>
+                <span className="font-mono text-body-md">{gpsString}</span>
+              </div>
+
+              {/* Mini Embedded Leaflet Map */}
+              {typeof lat === 'number' && typeof lng === 'number' && (
+                <div className="relative w-full h-40 rounded-xl overflow-hidden mt-space-xs shadow-sm border border-border-subtle">
+                  <MapContainer
+                    center={[lat, lng]}
+                    zoom={13}
+                    className="w-full h-full z-0"
+                    zoomControl={false}
+                    dragging={false}
+                    scrollWheelZoom={false}
+                  >
+                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <Marker position={[lat, lng]} />
+                    <Circle
+                      center={[lat, lng]}
+                      radius={1200}
+                      pathOptions={{ color: '#BA1A1A', fillColor: '#BA1A1A', fillOpacity: 0.22 }}
+                    />
+                  </MapContainer>
+                  <div className="absolute bottom-2 left-2 right-2 z-[400] flex items-center justify-between pointer-events-none">
+                    <span className="px-2.5 py-1 rounded-lg bg-surface/90 backdrop-blur-md font-label text-label-sm text-on-surface shadow-sm">
+                      High-Density Crossing
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-container font-label text-label-sm shadow-sm uppercase">
+                      {sighting.status}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Herd & Behavior Card */}
+            <div className="rounded-2xl bg-surface-container p-space-md shadow-md border border-border-subtle/60 flex flex-col gap-space-md">
+              <div className="flex items-center gap-space-sm">
+                <div className="w-11 h-11 rounded-xl bg-primary-container/15 text-primary flex items-center justify-center shrink-0">
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                  >
+                    pets
+                  </span>
+                </div>
+                <div>
+                  <p className="font-label text-label-sm uppercase text-on-surface-variant">
+                    Herd Composition
+                  </p>
+                  <p className="font-headline text-headline-sm text-on-surface">{parsed.count}</p>
+                </div>
+              </div>
+
+              {/* Behavior & Verification Tags */}
+              <div className="flex flex-wrap items-center gap-space-sm">
+                <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-error-container text-on-error-container font-label text-label-md">
+                  <span className="material-symbols-outlined text-body-sm">directions_walk</span>
+                  {parsed.behavior}
+                </span>
+                <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-primary-container text-on-primary-container font-label text-label-md">
+                  <span className="material-symbols-outlined text-body-sm">groups</span>
+                  {sighting.confirmations?.length || 0} Confirmations
+                </span>
+                <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-secondary-container text-on-secondary-container font-label text-label-md">
+                  <span className="material-symbols-outlined text-body-sm">check_circle</span>
+                  {sighting.safeVotes?.length || 0}/3 Safe Votes
+                </span>
+              </div>
+            </div>
+
+            {/* Reporter Card */}
+            <div className="rounded-2xl bg-surface-container p-space-md shadow-md border border-border-subtle/60 flex items-center justify-between gap-space-md">
+              <div className="flex items-center gap-space-sm min-w-0">
+                <div className="w-12 h-12 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-headline text-title-lg shrink-0">
+                  {(sighting.user?.fullName || 'C').charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-space-xs">
+                    <p className="font-title text-title-md text-on-surface truncate">
+                      {sighting.user?.fullName || 'Community Scout'}
+                    </p>
+                    <span
+                      className="material-symbols-outlined text-secondary text-body-md shrink-0"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      shield
+                    </span>
+                  </div>
+                  <p className="font-body text-body-sm text-on-surface-variant truncate">
+                    &ldquo;{parsed.notes}&rdquo;
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Action Buttons */}
+            <div className="grid grid-cols-2 gap-space-sm pt-space-xs">
+              <button
+                type="button"
+                onClick={handleConfirm}
+                disabled={alreadyConfirmed || isAuthor}
+                className="h-12 px-space-md rounded-xl bg-primary-container hover:bg-primary-hover text-on-primary-container font-label text-label-md flex items-center justify-center gap-space-xs shadow-md active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-title-md">visibility</span>
+                <span className="truncate">
+                  {isAuthor
+                    ? 'Your Report'
+                    : alreadyConfirmed
+                      ? 'Confirmed'
+                      : 'Confirm Still There'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSafe}
+                disabled={alreadyVotedSafe || isAuthor}
+                className="h-12 px-space-md rounded-xl bg-surface-container-highest hover:bg-surface-container-high text-on-surface font-label text-label-md flex items-center justify-center gap-space-xs shadow-sm active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-title-md text-secondary">
+                  check_circle
+                </span>
+                <span className="truncate">
+                  {isAuthor
+                    ? 'Cannot Vote'
+                    : alreadyVotedSafe
+                      ? 'Voted Cleared'
+                      : 'Mark Cleared'}
+                </span>
+              </button>
+            </div>
+
+            {/* Live Feedback Toast */}
+            {toast && (
+              <div className="rounded-xl bg-secondary-container text-on-secondary-container px-space-md py-space-sm font-label text-label-md text-center shadow-md">
+                {toast}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+
+      <AiAssistantOverlay hasBottomNav={false} activeAlertCount={1} corridorName={parsed.notes} />
+    </div>
+  );
 }

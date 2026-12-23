@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_blank" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;family=Recursive:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1C6758',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#145044',
+        'primary-container': '#1C6758',
+        'on-primary-container': '#FFFFFF',
+        'primary-fixed': '#B7FFEB',
+        'on-primary-fixed': '#00201A',
+        'secondary': '#226B4A',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#3D8361',
+        'on-secondary-container': '#FFFFFF',
+        'secondary-fixed': '#FFFFFF',
+        'tertiary': '#4D4728',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#D6CDA4',
+        'on-tertiary-container': '#201C03',
+        'accent': '#3D8361',
+        'neutral': '#181C1B',
+        'background': '#F3F6F4',
+        'on-background': '#181C1B',
+        'surface': '#F3F6F4',
+        'on-surface': '#181C1B',
+        'on-surface-variant': '#3F4946',
+        'surface-dim': '#D7DBD9',
+        'surface-bright': '#F3F6F4',
+        'surface-variant': '#D6CDA4',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#EBF0ED',
+        'surface-container': '#E3EAE6',
+        'surface-container-high': '#DAE2DD',
+        'surface-container-highest': '#D1DAD4',
+        'inverse-surface': '#2D3130',
+        'inverse-on-surface': '#F3F6F4',
+        'inverse-primary': '#8ED4C1',
+        'text-primary': '#181C1B',
+        'text-secondary': '#3F4946',
+        'text-muted': '#57615D',
+        'border': '#BEC9C4',
+        'outline': '#57615D',
+        'outline-variant': '#BEC9C4',
+        'border-subtle': '#DAE2DD',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'success': '#1C6758',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        'space-xs': '4px',
+        'space-sm': '8px',
+        'space-md': '16px',
+        'space-lg': '24px',
+        'space-xl': '32px',
+        'margin': '16px',
+        'gutter': '16px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.15', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.15', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-md': ['26px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '1.25', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.3', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '1.35', fontWeight: '600' }],
+        'mono': ['13px', { lineHeight: '1.4', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script><style data-stitch-css-vh="08cd4b111bbde276===
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  ">
+    body {
+      min-height: max(884px, 884px);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface font-body pt-safe pb-safe flex flex-col min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen"><main class="flex flex-col relative w-full bg-surface flex-1"><div class="flex flex-col w-full bg-surface text-on-surface">
+<!-- Top Hero Illustration Container -->
+<div class="relative w-full h-[380px] overflow-hidden">
+<!-- Slide 1 Hero -->
+<div class="slide-hero absolute inset-0 w-full h-full transition-opacity duration-500 opacity-100" id="hero-slide-0">
+<div class="w-full h-full bg-cover bg-center" data-alt="A scenic twilight forest highway winding through dense tropical woodland, viewed from an elevated perspective. A glowing high-visibility amber and crimson risk zone overlays a curve ahead, with a stylized wildlife sighting pin marking a wild elephant herd near the roadside. Deep slate charcoal shadows contrast with warm amber highway markers, creating an urgent, high-contrast outdoor navigation aesthetic." style="background-image: url(&#39;https://lh3.googleusercontent.com/aida/ALJJyrB-V3FMIc4ANyZ4A_FNCwzo3JiV09u8SfHY86qanLFHZBq-TGBSqRDH5Km1WSvrz3Kx0IZGdiOOO0YNaYYN9q6LpGB4Hz_tziJbXLMIZFofw6fBjSb88xEmrBvec2sKnbtdYBmMcboww2mM_AHUGmYlUCgt4-JM5vblskOCKnfUBQHlfSWsIE5MNJ3PlbIj5-LpAAEtEz2ZZmdx-O1Ez9s0x7fFIp_Bk6MXgJtn_bzg_-DDXw&#39;)"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-surface/60 via-transparent to-surface"></div>
+<!-- Interactive Map Overlay Pin & Risk Zone -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="relative flex items-center justify-center">
+<span class="absolute w-24 h-24 rounded-full bg-primary-container/25 animate-ping"></span>
+<span class="absolute w-16 h-16 rounded-full bg-error-container/40"></span>
+<div class="relative z-10 w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shadow-xl">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">pets</span>
+</div>
+</div>
+<div class="mt-2 px-3 py-1 rounded-full bg-surface-container-highest/90 backdrop-blur-md shadow-md flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="font-label text-label-sm uppercase text-on-surface tracking-wider">Corridor B4 • 400m Ahead</span>
+</div>
+</div>
+</div>
+<!-- Slide 2 Hero -->
+<div class="slide-hero absolute inset-0 w-full h-full transition-opacity duration-500 opacity-0 pointer-events-none" id="hero-slide-1">
+<div class="w-full h-full bg-cover bg-center" data-alt="An atmospheric night-time vehicle dashboard perspective looking out onto a misty forest road. A sleek dark-mode heads-up display projects a glowing amber proximity arc and soundwave radar ahead. Deep slate charcoal cabin tones with warm amber instrumentation accents, evoking calm, focused, hands-free wildlife safety driving." style="background-image: url(&#39;https://lh3.googleusercontent.com/aida/ALJJyrBIMIp8xWr_wik00zqBmoPj91Sgp-3W1_FMtJYaYXM6pNnsVcgldbhnmB8wByb1qpwlTSkdxj0o5BmJaXyke_7WKk4fLaWqApIJXfDuCDqG9oBjPKHqzNhXEIHv8-bYk7C3KbkeJFhhyqgM8LvK-95KwBsZ0vm9cs8mOarvmchb2MZ-2I6x9Vkc4raRnrxWkhcwfrkBCQSu8k0DNBJkGFWlh8a7AAV2WjzsT55NaIaLecT3bQ&#39;)"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-surface/60 via-transparent to-surface"></div>
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="relative flex items-center justify-center">
+<span class="absolute w-24 h-24 rounded-full bg-secondary/20 animate-ping"></span>
+<div class="relative z-10 w-12 h-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shadow-xl">
+<span class="material-symbols-outlined text-[26px]" style="font-variation-settings: &#39;FILL&#39; 1;">volume_up</span>
+</div>
+</div>
+<div class="mt-2 px-3 py-1 rounded-full bg-surface-container-highest/90 backdrop-blur-md shadow-md flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label text-label-sm uppercase text-on-surface tracking-wider">Audio Alert Active</span>
+</div>
+</div>
+</div>
+<!-- Slide 3 Hero -->
+<div class="slide-hero absolute inset-0 w-full h-full transition-opacity duration-500 opacity-0 pointer-events-none" id="hero-slide-2">
+<div class="w-full h-full bg-cover bg-center" data-alt="A wildlife ranger in a dark olive utility jacket holding a ruggedized tablet at the edge of a lush misty forest reserve at dawn. Warm amber sunrise light filters through tall trees, illuminating a digital corridor map on the screen. High-contrast, grounded documentary style with deep charcoal shadows and warm amber highlights." style="background-image: url(&#39;https://lh3.googleusercontent.com/aida/ALJJyrA-cQ0VVGe6AdI2TL-zKFlhvx9tHVrjZ8ZiiUA4aFw3MxowXvPClo8jWQumZqprPSFqEePqmWPiCY4XkbuTK6akdTBrQ_10z3qdM7SblrKU1x-jArjVx3DXOa28xHb6dC_6Fhe1rTHQonViKh3tCGl5ueZg4K3E4ZoNR7bw2r0qDwBjGr4sRjRPBUsW8AaMqZEdKt2t7fMtbvChMJwgRMCsnzeXmsBAknwEhY1ruSi3Z5GDKg&#39;)"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-surface/60 via-transparent to-surface"></div>
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="relative flex items-center justify-center">
+<span class="absolute w-24 h-24 rounded-full bg-primary/20 animate-ping"></span>
+<div class="relative z-10 w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xl">
+<span class="material-symbols-outlined text-[26px]" style="font-variation-settings: &#39;FILL&#39; 1;">campaign</span>
+</div>
+</div>
+<div class="mt-2 px-3 py-1 rounded-full bg-surface-container-highest/90 backdrop-blur-md shadow-md flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label text-label-sm uppercase text-on-surface tracking-wider">Verified Ranger Network</span>
+</div>
+</div>
+</div>
+<!-- Top Bar: Brand Pill & Skip Button -->
+<div class="relative z-20 flex items-center justify-between px-space-md pt-space-md">
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container/85 backdrop-blur-md">
+<span class="material-symbols-outlined text-primary-container text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">explore</span>
+<span class="font-label text-label-md uppercase tracking-wider text-on-surface">WildRoute</span>
+</div>
+<button class="px-3.5 py-1.5 rounded-full bg-surface-container/85 backdrop-blur-md font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" id="skip-btn" type="button">
+        Skip
+      </button>
+</div>
+</div>
+<!-- Bottom Sheet Card -->
+<div class="relative z-20 -mt-6 bg-surface-container-low rounded-t-xl px-space-lg pt-space-lg pb-space-xl flex flex-col justify-between shadow-xl">
+<!-- Drag Handle Indicator -->
+<div class="w-9 h-1 rounded-full bg-surface-container-highest mx-auto mb-space-md"></div>
+<!-- Slide Content Container -->
+<div class="min-h-[156px] flex flex-col justify-center">
+<!-- Slide 1 Text -->
+<div class="slide-text block" id="text-slide-0">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-container/15 text-primary mb-space-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: &#39;FILL&#39; 1;">warning</span>
+<span class="font-label text-label-sm uppercase tracking-wider">Live Corridor Intelligence</span>
+</div>
+<h1 class="font-headline text-headline-lg text-on-surface mb-space-sm">
+          Real-Time Elephant Sighting Map &amp; Risk Zones
+        </h1>
+<p class="font-body text-body-md text-on-surface-variant">
+          Spot active elephant herds along your route before you reach them. High-visibility amber and crimson corridor alerts keep every mile predictable.
+        </p>
+</div>
+<!-- Slide 2 Text -->
+<div class="slide-text hidden" id="text-slide-1">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-secondary-container text-secondary mb-space-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_car</span>
+<span class="font-label text-label-sm uppercase tracking-wider">Zero-Distraction Safety</span>
+</div>
+<h1 class="font-headline text-headline-lg text-on-surface mb-space-sm">
+          Hands-Free Drive Mode with Live Proximity Audio Alarms
+        </h1>
+<p class="font-body text-body-md text-on-surface-variant">
+          Keep your eyes on the road. Automatic voice and chime alerts warn you when approaching an active wildlife crossing zone at dusk or night.
+        </p>
+</div>
+<!-- Slide 3 Text -->
+<div class="slide-text hidden" id="text-slide-2">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-container/15 text-primary mb-space-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: &#39;FILL&#39; 1;">shield</span>
+<span class="font-label text-label-sm uppercase tracking-wider">Community &amp; Rangers</span>
+</div>
+<h1 class="font-headline text-headline-lg text-on-surface mb-space-sm">
+          Community Reporting &amp; Wildlife Ranger Coordination
+        </h1>
+<p class="font-body text-body-md text-on-surface-variant">
+          Log sightings in one tap to protect fellow drivers and alert nearby wildlife rangers for rapid corridor response.
+        </p>
+</div>
+</div>
+<!-- Pagination Dots & Primary CTA -->
+<div class="mt-space-lg flex flex-col gap-space-md">
+<!-- Interactive Pagination Dots -->
+<div aria-label="Onboarding slides" class="flex items-center justify-center gap-2.5" role="tablist">
+<button aria-label="Slide 1" aria-selected="true" class="dot-btn h-2.5 w-7 rounded-full bg-secondary transition-all duration-300" data-slide="0" type="button"></button>
+<button aria-label="Slide 2" aria-selected="false" class="dot-btn h-2.5 w-2.5 rounded-full bg-surface-container-highest transition-all duration-300" data-slide="1" type="button"></button>
+<button aria-label="Slide 3" aria-selected="false" class="dot-btn h-2.5 w-2.5 rounded-full bg-surface-container-highest transition-all duration-300" data-slide="2" type="button"></button>
+</div>
+<!-- Full-Width CTA Button -->
+<button class="w-full h-12 rounded-xl bg-secondary-container text-on-secondary-container font-label text-label-lg flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition-transform" id="next-btn" type="button">
+<span id="next-btn-label">Next</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    let currentSlide = 0;
+    const totalSlides = 3;
+
+    const heroSlides = document.querySelectorAll('.slide-hero');
+    const textSlides = document.querySelectorAll('.slide-text');
+    const dotBtns = document.querySelectorAll('.dot-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const nextBtnLabel = document.getElementById('next-btn-label');
+    const skipBtn = document.getElementById('skip-btn');
+
+    function updateSlide(index) {
+      currentSlide = index;
+
+      heroSlides.forEach((el, i) => {
+        if (i === currentSlide) {
+          el.classList.remove('opacity-0', 'pointer-events-none');
+          el.classList.add('opacity-100');
+        } else {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0', 'pointer-events-none');
+        }
+      });
+
+      textSlides.forEach((el, i) => {
+        if (i === currentSlide) {
+          el.classList.remove('hidden');
+          el.classList.add('block');
+        } else {
+          el.classList.remove('block');
+          el.classList.add('hidden');
+        }
+      });
+
+      dotBtns.forEach((btn, i) => {
+        if (i === currentSlide) {
+          btn.classList.remove('w-2.5', 'bg-surface-container-highest');
+          btn.classList.add('w-7', 'bg-secondary');
+          btn.setAttribute('aria-selected', 'true');
+        } else {
+          btn.classList.remove('w-7', 'bg-secondary');
+          btn.classList.add('w-2.5', 'bg-surface-container-highest');
+          btn.setAttribute('aria-selected', 'false');
+        }
+      });
+
+      if (currentSlide === totalSlides - 1) {
+        nextBtnLabel.textContent = 'Get Started';
+      } else {
+        nextBtnLabel.textContent = 'Next';
+      }
+    }
+
+    dotBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-slide'), 10);
+        updateSlide(idx);
+      });
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (currentSlide < totalSlides - 1) {
+        updateSlide(currentSlide + 1);
+      } else {
+        updateSlide(0);
+      }
+    });
+
+    skipBtn.addEventListener('click', () => {
+      updateSlide(totalSlides - 1);
+    });
+  })();
+</script></main></body></html>

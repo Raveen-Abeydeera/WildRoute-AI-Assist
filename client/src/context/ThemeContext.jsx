@@ -3,14 +3,13 @@ import { createContext, useContext, useEffect, useState } from 'react';
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-    // 1. Check LocalStorage or System Preference on load
+    // Default to Stitch's warm Forest Mist light theme unless user saved dark mode
     const [theme, setTheme] = useState(() => {
         const savedTheme = localStorage.getItem('theme');
-        if (savedTheme) return savedTheme;
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (savedTheme === 'dark' || savedTheme === 'light') return savedTheme;
+        return 'light';
     });
 
-    // 2. Apply the class to the HTML tag whenever 'theme' changes
     useEffect(() => {
         const root = window.document.documentElement;
         if (theme === 'dark') {
@@ -18,7 +17,6 @@ export function ThemeProvider({ children }) {
         } else {
             root.classList.remove('dark');
         }
-        // Save preference
         localStorage.setItem('theme', theme);
     }, [theme]);
 
@@ -27,11 +25,10 @@ export function ThemeProvider({ children }) {
     };
 
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme }}>
+        <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
             {children}
         </ThemeContext.Provider>
     );
 }
 
-// Custom hook for easy access
 export const useTheme = () => useContext(ThemeContext);

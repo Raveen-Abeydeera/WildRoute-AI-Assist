@@ -2,14 +2,16 @@ const uniqueId = Date.now();
 const testUser = {
     fullName: `Test User ${uniqueId}`,
     email: `test${uniqueId}@example.com`,
+    phone: `+9477${String(uniqueId).slice(-7)}`,
     password: 'password123',
 };
 
 const rangerUser = {
     fullName: `Ranger User ${uniqueId}`,
     email: `ranger${uniqueId}@slwildlife.lk`,
+    phone: `+9471${String(uniqueId).slice(-7)}`,
     password: 'password123',
-}
+};
 
 async function testAuth() {
     const baseUrl = 'http://localhost:5000/api/auth';

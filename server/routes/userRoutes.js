@@ -1,97 +1,135 @@
 const router = require('express').Router();
-const User = require('../models/User');
-const Sighting = require('../models/Sighting');
+const bcrypt = require('bcryptjs');
 const multer = require('multer');
-
-// --- EXACT SYNTAX REQUIRED FOR v2.2.1 ---
-const cloudinary = require('cloudinary'); // NO v2!
+const cloudinary = require('cloudinary');
 const cloudinaryStorage = require('multer-storage-cloudinary');
+const { query } = require('../db/pool');
+const { formatUser, formatSighting } = require('../db/formatters');
 
-// 1. Configure Cloudinary
-cloudinary.config({
+const hasCloudinary =
+  Boolean(process.env.CLOUDINARY_CLOUD_NAME) &&
+  Boolean(process.env.CLOUDINARY_API_KEY) &&
+  Boolean(process.env.CLOUDINARY_API_SECRET);
+
+let upload;
+if (hasCloudinary) {
+  cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET
-});
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+  });
 
-// 2. Configure Storage Engine 
-const storage = cloudinaryStorage({
-    cloudinary: cloudinary,
+  const storage = cloudinaryStorage({
+    cloudinary,
     folder: 'wildroute_profiles',
-    allowedFormats: ['jpg', 'png', 'jpeg'], // NO params, NO underscore
-});
-const upload = multer({ storage: storage });
+    allowedFormats: ['jpg', 'png', 'jpeg'],
+  });
+  upload = multer({ storage });
+} else {
+  upload = multer({ dest: 'uploads/' });
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // --- GET USER PROFILE & STATS ---
 router.get('/:id', async (req, res) => {
-    try {
-        const user = await User.findById(req.params.id).select('-password');
-        if (!user) return res.status(404).json({ message: 'User not found' });
-
-        // 1. Count ALL reports by this user
-        const reportCount = await Sighting.countDocuments({ user: req.params.id });
-
-        // 2. NEW: Count ONLY VERIFIED reports by this user
-        const verifiedCount = await Sighting.countDocuments({ user: req.params.id, status: 'verified' });
-
-        // 3. Get recent reports
-        const myReports = await Sighting.find({ user: req.params.id }).sort({ createdAt: -1 }).limit(5);
-
-        res.json({
-            user,
-            stats: {
-                reportCount,
-                verifiedCount: verifiedCount, // <-- Now uses the real database count!
-                zonesCount: 1
-            },
-            recentReports: myReports
-        });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
+  try {
+    const { id } = req.params;
+    if (!UUID_REGEX.test(id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
     }
+
+    const userRes = await query('SELECT * FROM users WHERE id = $1', [id]);
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const statsRes = await query(
+      `SELECT
+         COUNT(*)::int AS report_count,
+         COUNT(*) FILTER (WHERE status = 'verified')::int AS verified_count
+       FROM sightings
+       WHERE user_id = $1`,
+      [id]
+    );
+
+    const recentRes = await query(
+      `SELECT
+         s.*,
+         ST_AsGeoJSON(s.public_location)::json AS public_geojson
+       FROM sightings s
+       WHERE s.user_id = $1
+       ORDER BY s.created_at DESC
+       LIMIT 5`,
+      [id]
+    );
+
+    res.json({
+      user: formatUser(userRes.rows[0]),
+      stats: {
+        reportCount: statsRes.rows[0].report_count,
+        verifiedCount: statsRes.rows[0].verified_count,
+        zonesCount: 1,
+      },
+      recentReports: recentRes.rows.map((r) => formatSighting(r, { useExactLocation: false })),
+    });
+  } catch (err) {
+    console.error('Get Profile Error:', err);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // --- UPDATE USER PROFILE (WITH IMAGE & PASSWORD) ---
 router.put('/:id', upload.single('profileImage'), async (req, res) => {
-    try {
-        const { email, phone, address, currentPassword, newPassword } = req.body;
-
-        // 1. Find the user first (do NOT use findByIdAndUpdate yet)
-        const user = await User.findById(req.params.id);
-        if (!user) return res.status(404).json({ message: 'User not found' });
-
-        // 2. Handle Password Change if requested
-        if (currentPassword && newPassword) {
-            const isMatch = await user.matchPassword(currentPassword);
-            if (!isMatch) {
-                return res.status(400).json({ message: 'Current password is incorrect' });
-            }
-            // Set the new password. The pre('save') hook in User.js will automatically hash it!
-            user.password = newPassword;
-        }
-
-        // 3. Update standard fields
-        user.email = email || user.email;
-        user.phone = phone || user.phone;
-        user.address = address || user.address;
-
-        // 4. Update image if a new one was uploaded
-        if (req.file) {
-            user.profileImage = req.file.secure_url || req.file.url || req.file.path;
-            console.log("Uploaded Image URL:", user.profileImage);
-        }
-
-        // 5. Save the user (This triggers the password hashing safely!)
-        await user.save();
-
-        // 6. Fetch the updated user without sending the password hash back to the frontend
-        const updatedUser = await User.findById(user._id).select('-password');
-
-        res.json(updatedUser);
-    } catch (error) {
-        console.error("Profile update error:", error);
-        res.status(500).json({ error: error.message });
+  try {
+    const { id } = req.params;
+    if (!UUID_REGEX.test(id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
     }
+
+    const { email, phone, address, currentPassword, newPassword } = req.body;
+
+    const userRes = await query('SELECT * FROM users WHERE id = $1', [id]);
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const current = userRes.rows[0];
+    let passwordHash = current.password_hash;
+
+    if (currentPassword && newPassword) {
+      const isMatch = await bcrypt.compare(currentPassword, current.password_hash);
+      if (!isMatch) {
+        return res.status(400).json({ message: 'Current password is incorrect' });
+      }
+      const salt = await bcrypt.genSalt(10);
+      passwordHash = await bcrypt.hash(newPassword, salt);
+    }
+
+    const nextEmail = email ? email.trim().toLowerCase() : current.email;
+    const nextPhone = phone ? phone.trim() : current.phone;
+    const nextAddress = address !== undefined ? address : current.address;
+    const nextProfileImage = req.file
+      ? req.file.secure_url || req.file.url || `/uploads/${req.file.filename}`
+      : current.profile_image;
+
+    const updatedRes = await query(
+      `UPDATE users
+       SET email = $1, phone = $2, address = $3, password_hash = $4, profile_image = $5
+       WHERE id = $6
+       RETURNING *`,
+      [nextEmail, nextPhone, nextAddress, passwordHash, nextProfileImage, id]
+    );
+
+    res.json(formatUser(updatedRes.rows[0]));
+  } catch (error) {
+    console.error('Profile update error:', error);
+    if (error.code === '23505') {
+      return res.status(400).json({ message: 'Email or phone is already in use by another account' });
+    }
+    res.status(500).json({ error: error.message });
+  }
 });
 
 module.exports = router;

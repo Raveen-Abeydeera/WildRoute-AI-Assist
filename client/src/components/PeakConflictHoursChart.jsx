@@ -1,33 +1,85 @@
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  BarChart,
+  Bar,
+  Cell,
+  XAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 
-const data = [
-  { time: '00:00', incidents: 10 },
-  { time: '04:00', incidents: 15 },
-  { time: '08:00', incidents: 40 },
-  { time: '12:00', incidents: 25 },
-  { time: '16:00', incidents: 65 },
-  { time: '20:00', incidents: 85 },
+const DATA = [
+  { time: '00:00', incidents: 22, level: 'low' },
+  { time: '02:00', incidents: 18, level: 'low' },
+  { time: '04:00', incidents: 15, level: 'low' },
+  { time: '06:00', incidents: 35, level: 'mid' },
+  { time: '08:00', incidents: 45, level: 'mid' },
+  { time: '10:00', incidents: 24, level: 'low' },
+  { time: '12:00', incidents: 14, level: 'low' },
+  { time: '14:00', incidents: 20, level: 'low' },
+  { time: '16:00', incidents: 68, level: 'high' },
+  { time: '18:00', incidents: 95, level: 'peak' },
+  { time: '20:00', incidents: 88, level: 'peak' },
+  { time: '22:00', incidents: 54, level: 'high' },
 ];
+
+const getBarFill = (level) => {
+  if (level === 'peak') return '#BA1A1A';
+  if (level === 'high') return '#1C6758';
+  if (level === 'mid') return '#3D8361';
+  return '#D6CDA4';
+};
 
 export default function PeakConflictHoursChart() {
   return (
-    <div className="p-6 bg-[#1E272E] rounded-lg shadow-md border border-[#2C3E50]/50">
-      <h2 className="text-xl font-bold text-white mb-6">Peak Conflict Hours</h2>
-      <div className="h-64 w-full">
+    <div className="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm border border-border-subtle/60">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col">
+          <h3 className="font-title text-title-md text-on-surface">Peak Conflict Hours</h3>
+          <span className="font-body text-body-sm text-on-surface-variant">
+            24-hour dusk-to-dawn crossing window
+          </span>
+        </div>
+        <span className="px-2 py-0.5 rounded bg-error-container text-on-error-container font-mono text-label-sm uppercase shrink-0">
+          18:00–21:00
+        </span>
+      </div>
+
+      <div className="w-full h-36 bg-surface-container-low rounded-xl p-space-sm">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2C3E50" />
-            <XAxis dataKey="time" stroke="#95A5A6" tick={{ fill: '#95A5A6' }} />
-            <YAxis stroke="#95A5A6" tick={{ fill: '#95A5A6' }} />
-            <Tooltip 
-              cursor={{ fill: '#2C3E50' }}
-              contentStyle={{ borderRadius: '8px', border: 'none', backgroundColor: '#1E272E', color: '#ECF0F1', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.5)' }}
-              itemStyle={{ color: '#f39c12' }}
+          <BarChart data={DATA} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
+            <XAxis
+              dataKey="time"
+              interval={2}
+              tick={{ fill: '#57615D', fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
             />
-            <Bar dataKey="incidents" name="Incidents" fill="#f39c12" radius={[4, 4, 0, 0]} />
+            <Tooltip
+              cursor={{ fill: 'rgba(28,103,88,0.08)' }}
+              contentStyle={{
+                borderRadius: '10px',
+                border: '1px solid #BEC9C4',
+                backgroundColor: '#FFFFFF',
+                color: '#181C1B',
+                fontSize: '12px',
+              }}
+            />
+            <Bar dataKey="incidents" name="Incidents" radius={[4, 4, 0, 0]}>
+              {DATA.map((entry, idx) => (
+                <Cell key={idx} fill={getBarFill(entry.level)} />
+              ))}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
+      </div>
+
+      <div className="flex items-center justify-between font-mono text-label-sm text-on-surface-variant">
+        <span>00:00</span>
+        <span>06:00</span>
+        <span>12:00</span>
+        <span className="text-error font-semibold">18:00</span>
+        <span>23:59</span>
       </div>
     </div>
   );

@@ -1,160 +1,394 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import TopHeader from '../components/TopHeader';
+import AiAssistantOverlay from '../components/AiAssistantOverlay';
+
+function ToggleSwitch({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      className={`relative w-12 h-7 rounded-full transition-colors duration-200 flex items-center px-1 shrink-0 cursor-pointer ${
+        checked ? 'bg-primary-container' : 'bg-surface-container-highest'
+      }`}
+    >
+      <span
+        className={`w-5 h-5 rounded-full shadow-sm transform transition-transform duration-200 ${
+          checked
+            ? 'translate-x-5 bg-on-primary-container'
+            : 'translate-x-0 bg-on-surface-variant'
+        }`}
+      />
+    </button>
+  );
+}
 
 export default function Settings() {
-    const navigate = useNavigate();
-    const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
-    // Local toggles
-    const [pushEnabled, setPushEnabled] = useState(true);
+  const [alarmSound, setAlarmSound] = useState(
+    () => localStorage.getItem('wr_alarm_sound') !== 'false'
+  );
+  const [alertRadius, setAlertRadius] = useState(() =>
+    parseInt(localStorage.getItem('wr_alert_radius') || '1500', 10)
+  );
+  const [pushEnabled, setPushEnabled] = useState(
+    () => localStorage.getItem('wr_push_enabled') !== 'false'
+  );
+  const [vibrationEnabled, setVibrationEnabled] = useState(
+    () => localStorage.getItem('wr_vibration') === 'true'
+  );
+  const [offlineCache, setOfflineCache] = useState(true);
+  const [cacheCleared, setCacheCleared] = useState(false);
 
-    const handleLogout = () => {
-        const confirmLogout = window.confirm("Are you sure you want to sign out?");
-        if (confirmLogout) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            navigate('/login');
-        }
-    };
+  const formattedRadius =
+    alertRadius < 1000 ? `${alertRadius} m` : `${(alertRadius / 1000).toFixed(1)} km`;
 
-    return (
-        <div className="min-h-screen w-full bg-[#f0f2f5] dark:bg-[#0e191b] font-sans text-[#1a535b] dark:text-white select-none transition-colors duration-300">
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to sign out?')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('userInfo');
+      navigate('/login');
+    }
+  };
 
-            {/* --- HEADER --- */}
-            <header className="flex items-center px-6 pt-8 pb-6 sticky top-0 z-20 bg-[#f0f2f5]/80 dark:bg-[#0e191b]/80 backdrop-blur-md transition-colors duration-300">
-                <button
-                    onClick={() => navigate(-1)}
-                    className="bg-white dark:bg-[#162527]/80 p-2 rounded-xl border border-gray-200 dark:border-[#2a3f41]/50 hover:bg-gray-100 dark:hover:bg-[#1a535b]/20 transition-colors"
+  return (
+    <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
+      <TopHeader title="Settings" variant="stack" />
+
+      <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
+        <div className="flex flex-col w-full max-w-2xl mx-auto px-margin py-space-md pb-space-xl gap-space-lg">
+          {/* Corridor Guard Status Card */}
+          <div className="bg-surface-container rounded-2xl p-space-md shadow-md border border-border-subtle/60 flex items-center justify-between gap-space-md">
+            <div className="flex items-center gap-space-md min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 relative">
+                <span
+                  className="material-symbols-outlined"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
                 >
-                    <span className="material-symbols-outlined block text-[#1a535b] dark:text-white">arrow_back_ios_new</span>
-                </button>
-                <div className="flex-1 ml-4">
-                    <h1 className="text-3xl font-extrabold tracking-tight uppercase">Settings</h1>
-                    <p className="text-xs font-medium opacity-60 tracking-[0.2em] uppercase">Expedition Config</p>
-                </div>
-            </header>
-
-            {/* --- CONTENT --- */}
-            <div className="flex-1 px-4 pb-24 space-y-6">
-
-                {/* DISPLAY SETTINGS (THEME TOGGLE) */}
-                <section className="space-y-3">
-                    <h3 className="text-xs font-bold opacity-60 uppercase tracking-[0.15em] px-2 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-sm">visibility</span>
-                        Display
-                    </h3>
-                    <div className="bg-white dark:bg-[#162527]/80 backdrop-blur-md border border-gray-200 dark:border-[#2a3f41]/30 rounded-xl overflow-hidden">
-                        <div className="flex items-center gap-4 px-4 py-4 justify-between">
-                            <div className="flex items-center gap-4">
-                                <div className={`flex items-center justify-center rounded-lg shrink-0 size-10 ${theme === 'dark' ? 'bg-purple-500/10 text-purple-400' : 'bg-yellow-500/10 text-yellow-600'}`}>
-                                    <span className="material-symbols-outlined">
-                                        {theme === 'dark' ? 'dark_mode' : 'light_mode'}
-                                    </span>
-                                </div>
-                                <div className="flex flex-col">
-                                    <p className="font-medium">Dark Mode</p>
-                                    <p className="text-[10px] opacity-60 uppercase tracking-tighter">
-                                        {theme === 'dark' ? 'Night Reconnaissance' : 'Daylight Patrol'}
-                                    </p>
-                                </div>
-                            </div>
-                            <div
-                                onClick={toggleTheme}
-                                className={`w-12 h-7 rounded-full p-1 cursor-pointer transition-colors duration-300 ${theme === 'dark' ? 'bg-[#1a535b]' : 'bg-gray-300'}`}
-                            >
-                                <div className={`bg-white w-5 h-5 rounded-full shadow-md transform transition-transform duration-300 ${theme === 'dark' ? 'translate-x-5' : 'translate-x-0'}`}></div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* ALERT PREFERENCES */}
-                <section className="space-y-3">
-                    <h3 className="text-xs font-bold opacity-60 uppercase tracking-[0.15em] px-2 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-sm">sensors</span>
-                        Alert Preferences
-                    </h3>
-                    <div className="bg-white dark:bg-[#162527]/80 backdrop-blur-md border border-gray-200 dark:border-[#2a3f41]/30 rounded-xl overflow-hidden divide-y divide-gray-100 dark:divide-[#2a3f41]/20">
-                        <div className="flex items-center gap-4 px-4 py-4 justify-between">
-                            <div className="flex items-center gap-4">
-                                <div className="text-[#1a535b] dark:text-[#9bbbbf] bg-[#1a535b]/10 dark:bg-white/5 flex items-center justify-center rounded-lg shrink-0 size-10">
-                                    <span className="material-symbols-outlined">notifications</span>
-                                </div>
-                                <p className="font-medium">Push Notifications</p>
-                            </div>
-                            <div
-                                onClick={() => setPushEnabled(!pushEnabled)}
-                                className={`w-12 h-7 rounded-full p-1 cursor-pointer transition-colors ${pushEnabled ? 'bg-[#1a535b]' : 'bg-gray-300'}`}
-                            >
-                                <div className={`bg-white w-5 h-5 rounded-full shadow-md transform transition-transform ${pushEnabled ? 'translate-x-5' : 'translate-x-0'}`}></div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* LEGAL & ABOUT (NEW SECTION) */}
-                <section className="space-y-3">
-                    <h3 className="text-xs font-bold opacity-60 uppercase tracking-[0.15em] px-2 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-sm">gavel</span>
-                        Legal & About
-                    </h3>
-                    <div className="bg-white dark:bg-[#162527]/80 backdrop-blur-md border border-gray-200 dark:border-[#2a3f41]/30 rounded-xl overflow-hidden flex flex-col divide-y divide-gray-100 dark:divide-[#2a3f41]/20">
-
-                        {/* Terms Button */}
-                        <button
-                            onClick={() => navigate('/terms')}
-                            className="flex items-center gap-4 px-4 py-4 justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors text-left"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="text-blue-500 bg-blue-500/10 flex items-center justify-center rounded-lg shrink-0 size-10">
-                                    <span className="material-symbols-outlined">description</span>
-                                </div>
-                                <p className="font-medium text-[#1a535b] dark:text-white">Terms & Conditions</p>
-                            </div>
-                            <span className="material-symbols-outlined text-gray-400 dark:text-gray-500">chevron_right</span>
-                        </button>
-
-                        {/* Privacy Button */}
-                        <button
-                            onClick={() => navigate('/privacy')}
-                            className="flex items-center gap-4 px-4 py-4 justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors text-left"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="text-green-500 bg-green-500/10 flex items-center justify-center rounded-lg shrink-0 size-10">
-                                    <span className="material-symbols-outlined">shield</span>
-                                </div>
-                                <p className="font-medium text-[#1a535b] dark:text-white">Privacy Policy</p>
-                            </div>
-                            <span className="material-symbols-outlined text-gray-400 dark:text-gray-500">chevron_right</span>
-                        </button>
-
-                        {/* About Button */}
-                        <button
-                            onClick={() => navigate('/about')}
-                            className="flex items-center gap-4 px-4 py-4 justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors text-left"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="text-orange-500 bg-orange-500/10 flex items-center justify-center rounded-lg shrink-0 size-10">
-                                    <span className="material-symbols-outlined">info</span>
-                                </div>
-                                <p className="font-medium text-[#1a535b] dark:text-white">About WildRoute</p>
-                            </div>
-                            <span className="material-symbols-outlined text-gray-400 dark:text-gray-500">chevron_right</span>
-                        </button>
-
-                    </div>
-                </section>
-
-                {/* Logout */}
-                <button
-                    onClick={handleLogout}
-                    className="w-full mt-4 bg-white dark:bg-[#162527]/80 backdrop-blur-md border border-red-200 dark:border-red-900/30 text-red-500 dark:text-red-400 py-4 rounded-xl font-bold uppercase tracking-widest text-sm hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
-                >
-                    Sign Out Protocol
-                </button>
-
+                  shield_with_heart
+                </span>
+                <span className="w-2.5 h-2.5 rounded-full bg-tertiary-container absolute -top-0.5 -right-0.5 animate-pulse" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-title text-title-md text-on-surface truncate">
+                  Corridor Guard Active
+                </span>
+                <span className="font-body text-body-sm text-on-surface-variant truncate">
+                  Offline sectors synced • {formattedRadius} radar
+                </span>
+              </div>
             </div>
+            <span className="px-2.5 py-1 rounded-lg bg-surface-container-high text-primary font-label text-label-sm uppercase tracking-wider shrink-0">
+              Ready
+            </span>
+          </div>
+
+          {/* Appearance Section */}
+          <section className="flex flex-col gap-space-sm">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface-variant">
+                Appearance
+              </h2>
+              <span className="font-label text-label-sm text-outline uppercase">Display</span>
+            </div>
+            <div className="bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60">
+              <div className="flex items-center justify-between gap-space-md">
+                <div className="flex items-center gap-space-md min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      {theme === 'dark' ? 'dark_mode' : 'light_mode'}
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-on-surface">Dark Mode</span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      {theme === 'dark' ? 'High-contrast night cabin' : 'Forest mist daylight mode'}
+                    </span>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={theme === 'dark'}
+                  onChange={toggleTheme}
+                  label="Toggle Dark Mode"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Safety & Drive Mode Section */}
+          <section className="flex flex-col gap-space-sm">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface-variant">
+                Safety &amp; Drive Mode
+              </h2>
+              <span className="font-label text-label-sm text-primary uppercase">Active Radar</span>
+            </div>
+
+            <div className="bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60 flex flex-col gap-space-lg">
+              <div className="flex items-center justify-between gap-space-md">
+                <div className="flex items-center gap-space-md min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      volume_up
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-on-surface">
+                      Proximity Alarm Sound
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      Audible chime near elephant herds
+                    </span>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={alarmSound}
+                  onChange={() => {
+                    const next = !alarmSound;
+                    setAlarmSound(next);
+                    localStorage.setItem('wr_alarm_sound', String(next));
+                  }}
+                  label="Toggle Proximity Alarm Sound"
+                />
+              </div>
+
+              {/* Alert Radius Slider */}
+              <div className="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm border border-border-subtle/50">
+                <div className="flex items-center justify-between gap-space-sm">
+                  <div className="flex items-center gap-space-sm">
+                    <span className="material-symbols-outlined text-primary text-[20px]">radar</span>
+                    <span className="font-title text-title-md text-on-surface">Alert Radius</span>
+                  </div>
+                  <span className="font-headline text-headline-md text-primary tabular-nums">
+                    {formattedRadius}
+                  </span>
+                </div>
+                <input
+                  aria-label="Alert Radius"
+                  type="range"
+                  min="500"
+                  max="5000"
+                  step="100"
+                  value={alertRadius}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    setAlertRadius(val);
+                    localStorage.setItem('wr_alert_radius', String(val));
+                  }}
+                  className="w-full h-2 rounded-full bg-surface-container-highest appearance-none cursor-pointer accent-primary"
+                />
+                <div className="flex items-center justify-between font-label text-label-sm text-on-surface-variant">
+                  <span>500m</span>
+                  <span>2.5km</span>
+                  <span>5km</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-space-md">
+                <div className="flex items-center gap-space-md min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-surface-container-high text-secondary flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      notifications_active
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-on-surface">
+                      Push Notifications
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      Live corridor &amp; ranger advisories
+                    </span>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={pushEnabled}
+                  onChange={() => {
+                    const next = !pushEnabled;
+                    setPushEnabled(next);
+                    localStorage.setItem('wr_push_enabled', String(next));
+                  }}
+                  label="Toggle Push Notifications"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-space-md">
+                <div className="flex items-center gap-space-md min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined">vibration</span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-on-surface">
+                      Vibration Alerts
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      Haptic pulse on mount or pocket
+                    </span>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={vibrationEnabled}
+                  onChange={() => {
+                    const next = !vibrationEnabled;
+                    setVibrationEnabled(next);
+                    localStorage.setItem('wr_vibration', String(next));
+                  }}
+                  label="Toggle Vibration Alerts"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Account & App Section */}
+          <section className="flex flex-col gap-space-sm">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface-variant">
+                Account &amp; App
+              </h2>
+              <span className="font-label text-label-sm text-outline uppercase">System</span>
+            </div>
+
+            <div className="bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60 flex flex-col gap-space-md">
+              <div className="flex items-center justify-between gap-space-md">
+                <div className="flex items-center gap-space-md min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-surface-container-high text-secondary flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      offline_pin
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-on-surface">
+                      Offline Map Cache
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      {cacheCleared
+                        ? '0 MB stored for dead-zones'
+                        : '142 MB stored for dead-zones'}
+                    </span>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={offlineCache}
+                  onChange={() => setOfflineCache((prev) => !prev)}
+                  label="Toggle Offline Map Cache"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCacheCleared(true)}
+                className="w-full h-12 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface flex items-center justify-between px-space-md transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-space-sm">
+                  <span className="material-symbols-outlined text-error text-[20px]">
+                    delete_sweep
+                  </span>
+                  <span className="font-label text-label-lg">Clear Cache</span>
+                </div>
+                <span
+                  className={`font-label text-label-sm uppercase ${
+                    cacheCleared ? 'text-secondary' : 'text-on-surface-variant'
+                  }`}
+                >
+                  {cacheCleared ? 'Cleared' : '142 MB'}
+                </span>
+              </button>
+
+              <div className="flex items-center justify-between py-1 px-1">
+                <div className="flex items-center gap-space-sm">
+                  <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                    verified
+                  </span>
+                  <span className="font-body text-body-md text-on-surface-variant">App Version</span>
+                </div>
+                <span className="font-mono text-label-md text-on-surface bg-surface-container-high px-2.5 py-1 rounded-lg">
+                  v2.4.0 PWA
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-space-xs pt-space-xs border-t border-border-subtle/60">
+                <button
+                  type="button"
+                  onClick={() => navigate('/about')}
+                  className="flex items-center justify-between p-space-sm rounded-xl hover:bg-surface-container-high transition-colors text-left"
+                >
+                  <div className="flex items-center gap-space-md">
+                    <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                      info
+                    </span>
+                    <span className="font-body text-body-md text-on-surface">About WildRoute</span>
+                  </div>
+                  <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
+                    chevron_right
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/privacy')}
+                  className="flex items-center justify-between p-space-sm rounded-xl hover:bg-surface-container-high transition-colors text-left"
+                >
+                  <div className="flex items-center gap-space-md">
+                    <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                      policy
+                    </span>
+                    <span className="font-body text-body-md text-on-surface">Privacy Policy</span>
+                  </div>
+                  <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
+                    chevron_right
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/terms')}
+                  className="flex items-center justify-between p-space-sm rounded-xl hover:bg-surface-container-high transition-colors text-left"
+                >
+                  <div className="flex items-center gap-space-md">
+                    <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                      gavel
+                    </span>
+                    <span className="font-body text-body-md text-on-surface">Terms of Service</span>
+                  </div>
+                  <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
+                    chevron_right
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Sign Out */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full h-12 rounded-xl bg-error-container text-on-error-container font-label text-label-lg uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-transform"
+          >
+            <span className="material-symbols-outlined text-[20px]">logout</span>
+            <span>Sign Out</span>
+          </button>
         </div>
-    );
+      </main>
+
+      <AiAssistantOverlay hasBottomNav={false} />
+    </div>
+  );
 }

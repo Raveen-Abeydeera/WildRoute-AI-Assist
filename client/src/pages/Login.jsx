@@ -1,29 +1,120 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
+import { DEMO_TOKEN, DEMO_USERS } from '../data/demoData';
+import { API_URL } from '../config/api';
+
+const TRANSLATIONS = {
+  en: {
+    label: 'English',
+    fullLabel: 'English',
+    welcome: 'Welcome Back',
+    subtitle: 'Sign in to navigate wildlife corridors safely',
+    selectRole: 'Select Role',
+    commuter: 'Commuter',
+    ranger: 'Wildlife Ranger',
+    commuterHint: 'Live corridor alerts & safe route guidance',
+    rangerHint: 'Field sighting logs & corridor risk analytics',
+    emailLabel: 'Email Address',
+    passwordLabel: 'Password',
+    forgotPassword: 'Forgot Password?',
+    loginBtn: 'Log In',
+    signingIn: 'Signing In...',
+    noAccount: "Don't have an account?",
+    signUp: 'Sign Up',
+  },
+  si: {
+    label: 'සිංහල',
+    fullLabel: 'සිංහල (Sinhala)',
+    welcome: 'නැවත සාදරයෙන් පිළිගනිමු',
+    subtitle: 'වනජීවී මාර්ග හරහා ආරක්ෂිතව ගමන් කිරීමට පිවිසෙන්න',
+    selectRole: 'භූමිකාව තෝරන්න',
+    commuter: 'මගියා',
+    ranger: 'වනජීවී නිලධාරී',
+    commuterHint: 'සජීවී වනජීවී අනතුරු ඇඟවීම් සහ ආරක්ෂිත මාර්ග උපදෙස්',
+    rangerHint: 'ක්ෂේත්‍ර වාර්තා සහ අවදානම් කලාප විශ්ලේෂණ',
+    emailLabel: 'විද්‍යුත් තැපෑල',
+    passwordLabel: 'මුරපදය',
+    forgotPassword: 'මුරපදය අමතකද?',
+    loginBtn: 'පිවිසෙන්න',
+    signingIn: 'පිවිසෙමින්...',
+    noAccount: 'ගිණුමක් නැද්ද?',
+    signUp: 'ලියාපදිංචි වන්න',
+  },
+  ta: {
+    label: 'தமிழ்',
+    fullLabel: 'தமிழ் (Tamil)',
+    welcome: 'மீண்டும் வருக',
+    subtitle: 'வனவிலங்கு வழித்தடங்களில் பாதுகாப்பாக பயணிக்க உள்நுழையவும்',
+    selectRole: 'பங்கைத் தேர்ந்தெடுக்கவும்',
+    commuter: 'பயணி',
+    ranger: 'வனவிலங்கு அதிகாரி',
+    commuterHint: 'நேரடி எச்சரிக்கைகள் & பாதுகாப்பான பாதை வழிகாட்டல்',
+    rangerHint: 'களப் பதிவுகள் & வழித்தட ஆபத்து பகுப்பாய்வு',
+    emailLabel: 'மின்னஞ்சல் முகவரி',
+    passwordLabel: 'கடவுச்சொல்',
+    forgotPassword: 'கடவுச்சொல் மறந்ததா?',
+    loginBtn: 'உள்நுழைய',
+    signingIn: 'உள்நுழைகிறது...',
+    noAccount: 'கணக்கு இல்லையா?',
+    signUp: 'பதிவு செய்க',
+  },
+};
 
 export default function Login() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ email: '', password: '' });
-  const [isRangerLogin, setIsRangerLogin] = useState(false); // Toggle state
+  const [isRangerLogin, setIsRangerLogin] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [infoNotice, setInfoNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Dynamic Styles based on Role
-  const themeColor = isRangerLogin ? 'bg-blue-900' : 'bg-[#1a535b]';
-  const themeColorHover = isRangerLogin ? 'hover:bg-blue-800' : 'hover:bg-[#154249]';
-  const themeRing = isRangerLogin ? 'focus:ring-blue-900' : 'focus:ring-[#1a535b]';
-  const themeText = isRangerLogin ? 'text-blue-900' : 'text-[#1a535b]';
-  const themeBorder = isRangerLogin ? 'dark:border-blue-900/30' : 'dark:border-[#1a535b]/30';
+  const [lang, setLang] = useState('en');
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langRef = useRef(null);
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+  const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (langRef.current && !langRef.current.contains(e.target)) {
+        setLangMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const enterDemoMode = (roleKey) => {
+    const demoUser = DEMO_USERS[roleKey];
+    localStorage.setItem('token', DEMO_TOKEN);
+    localStorage.setItem('user', JSON.stringify(demoUser));
+    navigate(roleKey === 'ranger' ? '/ranger-dashboard' : '/dashboard');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setInfoNotice('');
 
-    // Ranger Domain Validation Logic
+    const emailNormalized = formData.email.trim().toLowerCase();
+
+    // Offline Demo Preview Mode
+    if (emailNormalized === 'demo@wildroute.org' && formData.password === 'demo123') {
+      enterDemoMode('commuter');
+      return;
+    }
+    if (emailNormalized === 'ranger@slwildlife.lk' && formData.password === 'ranger123') {
+      enterDemoMode('ranger');
+      return;
+    }
+
     if (isRangerLogin && !formData.email.endsWith('@slwildlife.lk')) {
       setError('Ranger login requires an official @slwildlife.lk email address.');
       setLoading(false);
@@ -31,108 +122,293 @@ export default function Login() {
     }
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'https://wildroute-pwa.onrender.com';
       const res = await axios.post(`${API_URL}/api/auth/login`, formData);
       const data = res.data;
 
       localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user)); // Store full user object including role
+      localStorage.setItem('user', JSON.stringify(data.user));
 
-      // Redirect based on the role returned from Auth Routes
-      // Note: Backend returns role in data.user.role
       if (data.user.role === 'ranger') {
         navigate('/ranger-dashboard');
       } else {
         navigate('/dashboard');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid credentials');
+      setError(err.response?.data?.message || 'Invalid credentials. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    // 1. UPDATE CONTAINER COLORS
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center p-6 overflow-hidden bg-gray-50 dark:bg-[#0e191b] font-sans text-gray-900 dark:text-white transition-colors duration-300">
+    <main className="min-h-screen w-full bg-surface text-on-surface font-body pt-safe pb-safe flex flex-col">
+      <div className="flex flex-col w-full max-w-md mx-auto px-margin py-space-lg gap-space-lg flex-1 justify-center">
+        {/* Language Selector Top Bar */}
+        <div className="relative flex items-center justify-end w-full" ref={langRef}>
+          <button
+            type="button"
+            aria-expanded={langMenuOpen}
+            aria-haspopup="listbox"
+            aria-label="Change language"
+            onClick={() => setLangMenuOpen((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high border border-border text-on-surface font-label text-label-md shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span className="material-symbols-outlined text-primary text-[18px]">language</span>
+            <span>{t.label}</span>
+            <span className="material-symbols-outlined text-on-surface-variant text-[16px]">
+              expand_more
+            </span>
+          </button>
 
-      {/* Background Nature Pattern (Visible mainly in Dark Mode or low opacity in Light) */}
-      <div className="absolute inset-0 opacity-10 dark:opacity-40 pointer-events-none" style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1549366021-9f761d450615?q=80&w=1000&auto=format&fit=crop")', backgroundSize: 'cover' }}></div>
-      <div className={`absolute top-[-10%] right-[-10%] w-64 h-64 ${isRangerLogin ? 'bg-blue-900/10' : 'bg-[#1a535b]/10'} dark:bg-opacity-20 rounded-full blur-[100px] transition-colors duration-500`}></div>
-      <div className={`absolute bottom-[-5%] left-[-5%] w-80 h-80 ${isRangerLogin ? 'bg-blue-600/10' : 'bg-[#81b29a]/10'} dark:bg-opacity-10 rounded-full blur-[100px] transition-colors duration-500`}></div>
-
-      <div className="relative w-full max-w-[420px] z-10">
-        <div className="flex flex-col items-center mb-10">
-          <div className={`w-20 h-20 ${themeColor} rounded-xl flex items-center justify-center mb-6 shadow-lg overflow-hidden transition-colors duration-300`}>
-            {isRangerLogin ? (
-              <span className="material-symbols-outlined text-white text-[48px]">local_police</span>
-            ) : (
-              <img src="/pwa-192x192.png" alt="WildRoute" className="w-[90px] h-[90px] object-contain drop-shadow-md" />
-            )}
-          </div>
-          <h1 className="text-gray-900 dark:text-white tracking-tight text-4xl font-extrabold leading-tight text-center">
-            {isRangerLogin ? 'Ranger Portal' : 'Welcome back'}
-          </h1>
-          <p className="text-gray-500 dark:text-[#81b29a] text-base mt-2 text-center max-w-[280px]">
-            {isRangerLogin ? 'Department of Wildlife Conservation' : 'Monitor movement. Ensure safety.'}
-          </p>
+          {langMenuOpen && (
+            <div
+              role="listbox"
+              className="absolute right-0 top-11 z-30 w-44 rounded-xl bg-surface-container-lowest border border-border shadow-xl p-1.5 flex flex-col gap-1"
+            >
+              {Object.entries(TRANSLATIONS).map(([code, dict]) => {
+                const active = lang === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      setLang(code);
+                      setLangMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg font-label text-label-md text-left transition-colors ${
+                      active
+                        ? 'bg-primary text-on-primary'
+                        : 'text-on-surface hover:bg-surface-container-low'
+                    }`}
+                  >
+                    <span>{dict.fullLabel}</span>
+                    {active && <span className="material-symbols-outlined text-[16px]">check</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* 2. UPDATE CARD COLORS */}
-        <div className={`bg-white/80 dark:bg-[#0e191b]/70 backdrop-blur-md border border-gray-200 ${themeBorder} rounded-2xl p-8 shadow-2xl transition-all duration-300`}>
+        {/* Brand Logo & Heading */}
+        <div className="flex flex-col items-center text-center gap-space-sm">
+          <div className="relative w-20 h-20 rounded-xl bg-surface-container-high shadow-md flex items-center justify-center overflow-hidden p-space-xs">
+            <img
+              src="/pwa-192x192.png"
+              alt="WildRoute Logo"
+              className="w-full h-full object-cover rounded-lg"
+            />
+          </div>
+          <div className="flex flex-col gap-space-xs mt-space-xs">
+            <h1 className="font-headline text-headline-lg text-on-surface tracking-tight">
+              {t.welcome}
+            </h1>
+            <p className="font-body text-body-md text-on-surface-variant">{t.subtitle}</p>
+          </div>
+        </div>
+
+        {/* Login Card */}
+        <div className="flex flex-col gap-space-md bg-surface-container rounded-2xl p-space-md shadow-lg border border-border-subtle/70">
+          {/* Role Switcher */}
+          <div className="flex flex-col gap-space-xs">
+            <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">
+              {t.selectRole}
+            </span>
+            <div className="grid grid-cols-2 gap-space-xs bg-surface-container-low p-space-xs rounded-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRangerLogin(false);
+                  setError('');
+                }}
+                className={`flex items-center justify-center gap-space-xs py-space-sm px-space-sm rounded-lg font-label text-label-lg transition-all ${
+                  !isRangerLogin
+                    ? 'bg-primary text-on-primary shadow-sm'
+                    : 'bg-transparent text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                <span
+                  className="material-symbols-outlined text-[18px]"
+                  style={{ fontVariationSettings: !isRangerLogin ? "'FILL' 1" : "'FILL' 0" }}
+                >
+                  directions_car
+                </span>
+                <span className="truncate">{t.commuter}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRangerLogin(true);
+                  setError('');
+                }}
+                className={`flex items-center justify-center gap-space-xs py-space-sm px-space-sm rounded-lg font-label text-label-lg transition-all ${
+                  isRangerLogin
+                    ? 'bg-primary text-on-primary shadow-sm'
+                    : 'bg-transparent text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                <span
+                  className="material-symbols-outlined text-[18px]"
+                  style={{ fontVariationSettings: isRangerLogin ? "'FILL' 1" : "'FILL' 0" }}
+                >
+                  forest
+                </span>
+                <span className="truncate">{t.ranger}</span>
+              </button>
+            </div>
+            <p className="font-body text-body-sm text-secondary flex items-center gap-space-xs mt-space-xs">
+              <span className="material-symbols-outlined text-[16px]">verified_user</span>
+              <span>{isRangerLogin ? t.rangerHint : t.commuterHint}</span>
+            </p>
+          </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-100 border border-red-200 text-red-700 dark:bg-red-500/20 dark:border-red-500/50 dark:text-red-200 rounded-lg text-sm text-center">
-              {error}
+            <div className="rounded-xl bg-error-container text-on-error-container px-space-md py-space-sm font-label text-label-md flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
+              <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="flex flex-col gap-2">
-              <label className="text-gray-600 dark:text-white/80 text-sm font-medium px-1">Email Address</label>
-              <input
-                name="email" type="email" required onChange={handleChange}
-                className={`w-full rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 ${themeRing} border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-white/5 h-14 placeholder:text-gray-400 dark:placeholder:text-white/30 px-4 transition-all`}
-                placeholder={isRangerLogin ? "officer@slwildlife.lk" : "ranger@wildlife.org"}
-              />
+          {infoNotice && (
+            <div className="rounded-xl bg-tertiary-container text-on-tertiary-container px-space-md py-space-sm font-body text-body-sm">
+              {infoNotice}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-space-md">
+            <div className="flex flex-col gap-space-xs">
+              <label htmlFor="email" className="font-label text-label-md text-on-surface">
+                {t.emailLabel}
+              </label>
+              <div className="flex items-center gap-space-sm bg-surface-container-lowest rounded-xl px-space-md h-12 border border-border-subtle focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                  mail
+                </span>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder={isRangerLogin ? 'officer@slwildlife.lk' : 'driver@wildroute.org'}
+                  className="w-full bg-transparent text-on-surface placeholder:text-outline font-body text-body-md focus:outline-none"
+                />
+              </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-gray-600 dark:text-white/80 text-sm font-medium">Password</label>
-              <input
-                name="password" type="password" required onChange={handleChange}
-                className={`w-full rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 ${themeRing} border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-white/5 h-14 placeholder:text-gray-400 dark:placeholder:text-white/30 px-4 transition-all`}
-                placeholder="••••••••"
-              />
+            <div className="flex flex-col gap-space-xs">
+              <div className="flex items-center justify-between">
+                <label htmlFor="password" className="font-label text-label-md text-on-surface">
+                  {t.passwordLabel}
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setInfoNotice('Contact WildRoute Support (wildroute.2026@gmail.com) to reset your password.')
+                  }
+                  className="font-label text-label-md text-primary hover:text-primary-hover transition-colors"
+                >
+                  {t.forgotPassword}
+                </button>
+              </div>
+              <div className="flex items-center gap-space-sm bg-surface-container-lowest rounded-xl px-space-md h-12 border border-border-subtle focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
+                  lock
+                </span>
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="Enter your password"
+                  className="w-full bg-transparent text-on-surface placeholder:text-outline font-body text-body-md focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label="Toggle password visibility"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[20px]">
+                    {showPassword ? 'visibility_off' : 'visibility'}
+                  </span>
+                </button>
+              </div>
             </div>
 
             <button
-              type="submit" disabled={loading}
-              className={`w-full ${themeColor} ${themeColorHover} text-white font-bold py-4 rounded-lg mt-4 shadow-lg shadow-opacity-20 transition-all active:scale-[0.98] disabled:opacity-50`}
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 mt-space-xs rounded-xl bg-secondary-container text-on-secondary-container hover:bg-primary hover:text-on-primary font-label text-label-lg shadow-md flex items-center justify-center gap-space-sm transition-all active:scale-[0.98] disabled:opacity-60"
             >
-              {loading ? 'Verifying...' : (isRangerLogin ? 'Access Dashboard' : 'Sign In')}
+              {loading ? (
+                <>
+                  <span className="material-symbols-outlined text-[20px] animate-spin">
+                    progress_activity
+                  </span>
+                  <span>{t.signingIn}</span>
+                </>
+              ) : (
+                <>
+                  <span>{t.loginBtn}</span>
+                  <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                </>
+              )}
             </button>
           </form>
+        </div>
 
-          <div className="mt-8 pt-6 border-t border-gray-200 dark:border-white/10 flex flex-col items-center gap-3">
-            {/* Ranger Toggle Button */}
-            <button
-              onClick={() => { setIsRangerLogin(!isRangerLogin); setError(''); }}
-              className={`text-sm font-bold ${themeText} hover:underline transition-colors`}
-            >
-              {isRangerLogin ? '← Back to Public Login' : 'Are you a Ranger?'}
-            </button>
-
-            {!isRangerLogin && (
-              <p className="text-gray-500 dark:text-white/50 text-sm">
-                New to the expedition?
-                <Link to="/signup" className={`text-[#1a535b] dark:text-[#81b29a] font-bold ml-1 hover:underline`}>Join us</Link>
-              </p>
-            )}
+        {/* Offline Demo Preview Login */}
+        <div className="flex flex-col gap-space-sm rounded-2xl bg-tertiary-container/45 border border-border p-space-md">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-label-sm uppercase tracking-wider text-on-tertiary-container flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px]">science</span>
+              Temporary UI Preview Login
+            </span>
+            <span className="px-2 py-0.5 rounded bg-surface-container-lowest text-primary font-mono text-[10px] font-semibold uppercase">
+              Offline Bypass
+            </span>
           </div>
+          <div className="grid grid-cols-2 gap-space-xs">
+            <button
+              type="button"
+              onClick={() => enterDemoMode('commuter')}
+              className="h-10 rounded-xl bg-primary-container hover:bg-primary-hover text-on-primary-container font-label text-label-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-[16px]">directions_car</span>
+              <span>Demo Commuter</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => enterDemoMode('ranger')}
+              className="h-10 rounded-xl bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-[16px]">shield_person</span>
+              <span>Demo Ranger</span>
+            </button>
+          </div>
+          <p className="font-mono text-[11px] text-on-surface-variant text-center">
+            demo@wildroute.org / demo123 • ranger@slwildlife.lk / ranger123
+          </p>
+        </div>
+
+        {/* Footer Link */}
+        <div className="flex items-center justify-center gap-space-xs py-space-sm">
+          <span className="font-body text-body-md text-on-surface-variant">{t.noAccount}</span>
+          <Link
+            to="/signup"
+            className="font-label text-label-lg text-primary hover:text-primary-hover transition-colors"
+          >
+            {t.signUp}
+          </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
-
 }
