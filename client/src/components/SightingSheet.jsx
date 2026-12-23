@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
 
 const computeTimeLeft = (createdAt) => {
   if (!createdAt) return '00:00:00';
@@ -16,6 +17,7 @@ const computeTimeLeft = (createdAt) => {
 
 export default function SightingSheet({ sighting, onClose }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [timeLeft, setTimeLeft] = useState(() => computeTimeLeft(sighting?.createdAt));
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export default function SightingSheet({ sighting, onClose }) {
                     : 'bg-primary-container text-on-primary-container'
                 }`}
               >
-                {isVerified ? 'Verified' : 'Unverified'}
+                {isVerified ? t.common.verified : t.common.unverified}
               </span>
               <span className="font-mono text-label-sm text-primary">{timeLeft}</span>
             </div>
@@ -84,7 +86,7 @@ export default function SightingSheet({ sighting, onClose }) {
             onClick={() => navigate(`/sighting/${sighting._id}`)}
             className="h-12 bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-lg rounded-xl flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
           >
-            <span>View Full Details</span>
+            <span>{t.common.viewFullDetails}</span>
             <span className="material-symbols-outlined text-lg">arrow_forward</span>
           </button>
 
@@ -93,7 +95,7 @@ export default function SightingSheet({ sighting, onClose }) {
             onClick={onClose}
             className="h-12 bg-surface-container-highest text-on-surface font-label text-label-lg rounded-xl transition-all active:scale-95"
           >
-            Close
+            {t.common.close}
           </button>
         </div>
       </div>

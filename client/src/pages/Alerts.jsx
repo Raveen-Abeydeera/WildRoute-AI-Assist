@@ -5,6 +5,7 @@ import { API_URL } from '../config/api';
 import TopHeader from '../components/TopHeader';
 import BottomNav from '../components/BottomNav';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { useLanguage } from '../context/LanguageContext';
 import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
 
 const timeAgo = (dateString) => {
@@ -26,6 +27,7 @@ const getCleanTitle = (desc) => {
 
 export default function Alerts() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
@@ -73,7 +75,7 @@ export default function Alerts() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Alerts" variant="tab" />
+      <TopHeader title={t.headers.alerts} variant="tab" />
 
       <main className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin pb-space-xl gap-space-md">
@@ -98,7 +100,7 @@ export default function Alerts() {
               >
                 radar
               </span>
-              <span>Scan</span>
+              <span>{t.alerts.scan}</span>
             </button>
           </div>
 
@@ -109,9 +111,9 @@ export default function Alerts() {
             className="flex items-center gap-space-sm overflow-x-auto no-scrollbar pb-1"
           >
             {[
-              { id: 'all', label: 'All Alerts' },
-              { id: 'nearby', label: 'Recent (<2h)' },
-              { id: 'high-risk', label: 'High Risk Zones' },
+              { id: 'all', label: t.alerts.allAlerts },
+              { id: 'nearby', label: t.alerts.recent },
+              { id: 'high-risk', label: t.alerts.highRisk },
             ].map((tab) => {
               const active = filter === tab.id;
               return (
@@ -141,7 +143,7 @@ export default function Alerts() {
                   radar
                 </span>
                 <p className="font-label text-label-md uppercase tracking-widest">
-                  Scanning Corridors...
+                  {t.alerts.scanning}
                 </p>
               </div>
             ) : filteredAlerts.length === 0 ? (
@@ -154,10 +156,9 @@ export default function Alerts() {
                     verified_user
                   </span>
                 </div>
-                <h3 className="font-headline text-headline-md text-on-surface">No Active Alerts</h3>
+                <h3 className="font-headline text-headline-md text-on-surface">{t.alerts.noAlertsTitle}</h3>
                 <p className="font-body text-body-md text-on-surface-variant max-w-xs">
-                  All monitored corridors in this filter are currently clear of active elephant
-                  sightings.
+                  {t.alerts.noAlertsDesc}
                 </p>
               </div>
             ) : (
@@ -186,7 +187,7 @@ export default function Alerts() {
                                 : 'bg-primary-container text-on-primary-container'
                             }`}
                           >
-                            {isVerified ? 'Critical Proximity' : 'Active Risk Zone'}
+                            {isVerified ? t.alerts.criticalProximity : t.alerts.activeRiskZone}
                           </span>
                           <span className="font-label text-label-sm text-on-surface-variant flex items-center gap-1">
                             <span
@@ -229,7 +230,7 @@ export default function Alerts() {
           {/* Ranger Radio Sign-off / End of Feed */}
           <div className="flex items-center justify-center gap-space-sm py-space-md text-on-surface-variant font-body text-body-sm">
             <span className="material-symbols-outlined text-base text-primary">cell_tower</span>
-            <span>Synced with WildRoute &amp; Wildlife Ranger Telemetry</span>
+            <span>{t.alerts.syncedFooter}</span>
           </div>
         </div>
       </main>
@@ -254,7 +255,7 @@ export default function Alerts() {
                       : 'bg-primary-container text-on-primary-container'
                   }`}
                 >
-                  {selectedAlert.status === 'verified' ? 'Critical Proximity' : 'Active Risk Zone'}
+                  {selectedAlert.status === 'verified' ? t.alerts.criticalProximity : t.alerts.activeRiskZone}
                 </span>
                 <h3 className="font-headline text-headline-md text-on-surface">
                   {getCleanTitle(selectedAlert.description)}
@@ -286,8 +287,7 @@ export default function Alerts() {
             <div className="flex items-center gap-space-sm bg-surface-container p-space-md rounded-xl">
               <span className="material-symbols-outlined text-primary">campaign</span>
               <p className="font-body text-body-sm text-on-surface-variant">
-                Reduce speed to 20 km/h. Keep headlights on low beam and maintain at least 50m–100m
-                distance from wild elephants.
+                {t.alerts.safetyTip}
               </p>
             </div>
 
@@ -302,7 +302,7 @@ export default function Alerts() {
                 className="h-12 rounded-xl bg-primary-container text-on-primary-container font-label text-label-md uppercase tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
               >
                 <span className="material-symbols-outlined text-lg">visibility</span>
-                <span>Full Details</span>
+                <span>{t.alerts.fullDetails}</span>
               </button>
               <button
                 type="button"
@@ -313,7 +313,7 @@ export default function Alerts() {
                 className="h-12 rounded-xl bg-secondary-container text-on-secondary-container font-label text-label-md uppercase tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
               >
                 <span className="material-symbols-outlined text-lg">navigation</span>
-                <span>Drive Mode</span>
+                <span>{t.common.driveMode}</span>
               </button>
             </div>
           </div>

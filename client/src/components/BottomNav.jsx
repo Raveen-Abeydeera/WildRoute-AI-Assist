@@ -1,9 +1,11 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function BottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const isActive = (path) => location.pathname === path;
 
@@ -32,7 +34,7 @@ export default function BottomNav() {
           >
             explore
           </span>
-          <span className="font-label text-label-sm">Explore</span>
+          <span className="font-label text-label-sm">{t.nav.explore}</span>
         </button>
 
         <button
@@ -47,12 +49,12 @@ export default function BottomNav() {
           >
             notifications_active
           </span>
-          <span className="font-label text-label-sm">Alerts</span>
+          <span className="font-label text-label-sm">{t.nav.alerts}</span>
         </button>
 
         <button
           type="button"
-          aria-label="Report Sighting"
+          aria-label={t.nav.reportSighting}
           onClick={() => navigate('/report')}
           className="flex items-center justify-center w-14 h-14 -mt-6 rounded-full bg-primary-container text-on-primary-container shadow-[0_6px_20px_rgba(28,103,88,0.45)] hover:bg-primary-hover transition-transform active:scale-95 border-4 border-surface"
         >
@@ -73,7 +75,7 @@ export default function BottomNav() {
           >
             bookmark
           </span>
-          <span className="font-label text-label-sm">Saved</span>
+          <span className="font-label text-label-sm">{t.nav.saved}</span>
         </button>
 
         <button
@@ -88,7 +90,7 @@ export default function BottomNav() {
           >
             person
           </span>
-          <span className="font-label text-label-sm">Profile</span>
+          <span className="font-label text-label-sm">{t.nav.profile}</span>
         </button>
       </div>
     </nav>

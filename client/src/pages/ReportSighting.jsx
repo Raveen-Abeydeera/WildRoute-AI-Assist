@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
@@ -53,6 +54,7 @@ function MiniMapRecenter({ lat, lng }) {
 
 export default function ReportSighting() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -202,7 +204,7 @@ export default function ReportSighting() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Report Sighting" variant="stack" />
+      <TopHeader title={t.headers.reportSighting} variant="stack" />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <form
@@ -214,7 +216,7 @@ export default function ReportSighting() {
             <div className="flex items-center gap-space-sm">
               <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
               <span className="font-label text-label-md uppercase text-on-surface-variant">
-                Live Corridor Report
+                {t.report.liveReport}
               </span>
             </div>
             <span className="font-mono text-label-sm uppercase text-on-secondary-container bg-secondary-container px-space-sm py-space-xs rounded-lg">
@@ -236,7 +238,7 @@ export default function ReportSighting() {
                 <span className="material-symbols-outlined text-primary text-[20px]">
                   location_on
                 </span>
-                1. Sighting Location
+                {t.report.step1}
               </h2>
               <span className="font-mono text-label-sm text-secondary">
                 {location.accuracy ? `GPS ±${location.accuracy}m` : 'Acquiring GPS'}
@@ -264,7 +266,7 @@ export default function ReportSighting() {
               <div className="absolute bottom-space-sm inset-x-space-sm z-[450] flex items-center justify-between gap-space-sm bg-surface/95 backdrop-blur-md rounded-xl p-space-sm shadow-lg border border-border-subtle/70">
                 <div className="flex flex-col min-w-0">
                   <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                    Pinned Coordinates
+                    {t.report.pinnedCoords}
                   </span>
                   <span className="font-mono text-body-sm text-on-surface truncate">
                     {location.status}
@@ -282,7 +284,7 @@ export default function ReportSighting() {
                   >
                     {locating ? 'sync' : 'my_location'}
                   </span>
-                  <span>{locating ? 'Locating' : 'Use GPS'}</span>
+                  <span>{locating ? t.report.locating : t.report.useGps}</span>
                 </button>
               </div>
             </div>
@@ -294,7 +296,7 @@ export default function ReportSighting() {
               <span className="material-symbols-outlined text-primary text-[20px]">
                 photo_camera
               </span>
-              2. Visual Evidence
+              {t.report.step2}
             </h2>
             <div className="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm border border-border-subtle/60">
               <div className="flex items-center gap-space-md">
@@ -314,10 +316,10 @@ export default function ReportSighting() {
                 </div>
                 <div className="flex flex-col flex-1 min-w-0 gap-space-xs">
                   <span className="font-title text-title-md text-on-surface truncate">
-                    {imageName || 'Optional Sighting Photo'}
+                    {imageName || t.report.optionalPhoto}
                   </span>
                   <span className="font-body text-body-sm text-on-surface-variant">
-                    Helps rangers verify herd size &amp; tusker presence safely from a distance.
+                    {t.report.photoHint}
                   </span>
                 </div>
               </div>
@@ -347,7 +349,7 @@ export default function ReportSighting() {
                   <span className="material-symbols-outlined text-primary text-[20px]">
                     add_a_photo
                   </span>
-                  <span>Take Photo</span>
+                  <span>{t.report.takePhoto}</span>
                 </button>
                 <button
                   type="button"
@@ -357,7 +359,7 @@ export default function ReportSighting() {
                   <span className="material-symbols-outlined text-secondary text-[20px]">
                     upload_file
                   </span>
-                  <span>Upload</span>
+                  <span>{t.report.upload}</span>
                 </button>
               </div>
             </div>
@@ -367,14 +369,14 @@ export default function ReportSighting() {
           <section className="flex flex-col gap-space-sm">
             <h2 className="font-headline text-headline-sm uppercase text-on-surface flex items-center gap-space-xs">
               <span className="material-symbols-outlined text-primary text-[20px]">groups</span>
-              3. Count &amp; Herd Type
+              {t.report.step3}
             </h2>
             <div className="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm border border-border-subtle/60">
               <div className="flex items-center justify-between bg-surface-container-low rounded-xl p-space-sm">
                 <div className="flex flex-col pl-space-sm">
-                  <span className="font-title text-title-md text-on-surface">Elephant Count</span>
+                  <span className="font-title text-title-md text-on-surface">{t.report.elephantCount}</span>
                   <span className="font-body text-body-sm text-on-surface-variant">
-                    Estimated individuals
+                    {t.report.estimatedIndividuals}
                   </span>
                 </div>
                 <div className="flex items-center gap-space-md">
@@ -402,7 +404,7 @@ export default function ReportSighting() {
 
               <div className="flex flex-col gap-space-sm">
                 <span className="font-label text-label-md uppercase text-on-surface-variant">
-                  Herd Composition
+                  {t.report.herdComposition}
                 </span>
                 <div className="flex flex-wrap gap-space-sm">
                   {HERD_TYPES.map((type) => {
@@ -431,7 +433,7 @@ export default function ReportSighting() {
           <section className="flex flex-col gap-space-sm">
             <h2 className="font-headline text-headline-sm uppercase text-on-surface flex items-center gap-space-xs">
               <span className="material-symbols-outlined text-primary text-[20px]">warning</span>
-              4. Behavior &amp; Risk Level
+              {t.report.step4}
             </h2>
             <div className="flex flex-col gap-space-sm">
               {RISK_OPTIONS.map((opt) => {
@@ -482,14 +484,14 @@ export default function ReportSighting() {
           <section className="flex flex-col gap-space-sm pb-space-lg">
             <h2 className="font-headline text-headline-sm uppercase text-on-surface flex items-center gap-space-xs">
               <span className="material-symbols-outlined text-primary text-[20px]">edit_note</span>
-              5. Ranger Notes (Optional)
+              {t.report.step5}
             </h2>
             <div className="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-sm shadow-sm border border-border-subtle/60">
               <textarea
                 rows="3"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add direction of travel, visibility, or nearby landmarks..."
+                placeholder={t.report.notesPlaceholder}
                 className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline rounded-xl p-space-md font-body text-body-md border border-border-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
               <div className="flex flex-wrap gap-space-xs">
@@ -514,12 +516,12 @@ export default function ReportSighting() {
               {loading ? (
                 <>
                   <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                  <span>Submitting Sighting...</span>
+                  <span>{t.report.submitting}</span>
                 </>
               ) : (
                 <>
                   <span className="material-symbols-outlined">send</span>
-                  <span>Submit Report</span>
+                  <span>{t.report.submitBtn}</span>
                 </>
               )}
             </button>

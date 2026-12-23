@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Success() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const { state } = useLocation();
   const [checkDrawn, setCheckDrawn] = useState(false);
 
@@ -22,7 +24,7 @@ export default function Success() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Report Success" variant="stack" onBack={() => navigate('/dashboard')} />
+      <TopHeader title={t.headers.reportSuccess} variant="stack" onBack={() => navigate('/dashboard')} />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <div className="flex flex-col w-full max-w-lg mx-auto px-margin py-space-lg gap-space-lg flex-1 justify-center">
@@ -52,15 +54,14 @@ export default function Success() {
 
             <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase tracking-wider mb-space-sm">
               <span className="w-2 h-2 rounded-full bg-on-secondary-container animate-pulse" />
-              Corridor Alert Active • 4hr Timer
+              {t.success.badge}
             </span>
 
             <h2 className="font-display text-display-lg-mobile text-on-surface tracking-tight">
-              Thank You! Report Submitted
+              {t.success.title}
             </h2>
             <p className="font-body text-body-md text-on-surface-variant mt-space-xs max-w-xs">
-              Nearby drivers and regional wildlife rangers have been alerted in real time. +10
-              Community Points earned!
+              {t.success.subtitle}
             </p>
           </div>
 
@@ -75,7 +76,7 @@ export default function Success() {
                   >
                     verified
                   </span>
-                  GPS Verified
+                  {t.success.gpsVerified}
                 </span>
                 <span className="font-label text-label-sm text-on-surface bg-surface-container-lowest/90 backdrop-blur-md px-space-sm py-space-xs rounded-lg shadow-sm">
                   {reportSummary.timestamp}
@@ -95,7 +96,7 @@ export default function Success() {
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                    Location
+                    {t.success.location}
                   </span>
                   <span className="font-mono text-body-md text-on-surface truncate">
                     {reportSummary.locationStatus}
@@ -115,7 +116,7 @@ export default function Success() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                      Herd Count
+                      {t.success.herdCount}
                     </span>
                     <span className="font-title text-title-md text-on-surface truncate">
                       {reportSummary.count} Elephant{reportSummary.count > 1 ? 's' : ''}
@@ -134,10 +135,10 @@ export default function Success() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                      Reward
+                      {t.success.reward}
                     </span>
                     <span className="font-title text-title-md text-on-surface truncate">
-                      +10 Points
+                      {t.success.points}
                     </span>
                   </div>
                 </div>
@@ -158,7 +159,7 @@ export default function Success() {
               >
                 map
               </span>
-              Back to Map
+              {t.success.backToMap}
             </button>
             <button
               type="button"
@@ -166,7 +167,7 @@ export default function Success() {
               className="w-full h-12 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label text-label-lg uppercase tracking-wider flex items-center justify-center gap-space-sm shadow-sm active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined">receipt_long</span>
-              View Live Alerts
+              {t.success.viewLiveAlerts}
             </button>
           </div>
         </div>

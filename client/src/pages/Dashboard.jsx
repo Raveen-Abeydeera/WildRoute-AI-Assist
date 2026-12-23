@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import { MapContainer, TileLayer, Marker, Circle, useMap } from 'react-leaflet';
 import { useTheme } from '../context/ThemeContext';
 import TopHeader from '../components/TopHeader';
@@ -99,6 +100,14 @@ const parseSightingSub = (sighting) => {
 export default function Dashboard() {
   const navigate = useNavigate();
   const { theme } = useTheme();
+  const { t } = useLanguage();
+
+  const filterChips = [
+    { id: 'all', label: t.dashboard.filters.all },
+    { id: 'active', label: t.dashboard.filters.recent },
+    { id: 'high-risk', label: t.dashboard.filters.highRisk },
+    { id: 'herd', label: t.dashboard.filters.herds },
+  ];
 
   const [userLocation, setUserLocation] = useState(null);
   const [mapTarget, setMapTarget] = useState({ lat: 7.28, lng: 80.95, zoom: 8 });
@@ -250,7 +259,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Explore" variant="tab" />
+      <TopHeader title={t.headers.explore} variant="tab" />
 
       <main className="relative flex-1 w-full pt-16 pb-20 flex flex-col overflow-hidden">
         <div className="relative w-full flex-1 min-h-[calc(100vh-144px)] bg-surface-container-lowest overflow-hidden">
@@ -334,7 +343,7 @@ export default function Dashboard() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="Search road, area, or corridor..."
+                placeholder={t.dashboard.searchPlaceholder}
                 className="w-full bg-transparent text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:outline-none"
               />
               {searchQuery ? (
@@ -359,7 +368,7 @@ export default function Dashboard() {
             </div>
 
             <div className="pointer-events-auto flex items-center gap-space-sm overflow-x-auto no-scrollbar pb-1">
-              {FILTERS.map((chip) => {
+              {filterChips.map((chip) => {
                 const active = activeFilter === chip.id;
                 return (
                   <button
@@ -404,7 +413,7 @@ export default function Dashboard() {
               >
                 directions_car
               </span>
-              <span>Start Drive Mode</span>
+              <span>{t.dashboard.startDriveMode}</span>
             </button>
           </div>
 
@@ -429,11 +438,11 @@ export default function Dashboard() {
                   <span className="font-headline text-title-md text-on-surface truncate">
                     {activeSheetSighting
                       ? parseSightingTitle(activeSheetSighting.description)
-                      : 'All Corridors Monitored'}
+                      : t.dashboard.allMonitored}
                   </span>
                 </div>
                 <span className="font-label text-label-sm text-primary uppercase shrink-0">
-                  Expand
+                  {t.common.expand}
                 </span>
               </div>
             ) : loadingSightings ? (
@@ -474,7 +483,7 @@ export default function Dashboard() {
                             : 'bg-primary-container text-on-primary-container'
                         }`}
                       >
-                        {activeSheetSighting.status === 'verified' ? 'CRITICAL' : 'MODERATE'}
+                        {activeSheetSighting.status === 'verified' ? t.common.critical : t.common.moderate}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
                         <span
@@ -485,8 +494,8 @@ export default function Dashboard() {
                         </span>
                         <span>
                           {activeSheetSighting.status === 'verified'
-                            ? 'Verified by Ranger'
-                            : 'Community Report'}
+                            ? t.dashboard.verifiedByRanger
+                            : t.dashboard.communityReport}
                         </span>
                       </span>
                     </div>
@@ -509,7 +518,7 @@ export default function Dashboard() {
                     onClick={() => navigate(`/sighting/${activeSheetSighting._id}`)}
                     className="h-12 rounded-xl bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-lg flex items-center justify-center gap-space-xs shadow-md active:scale-95 transition-all"
                   >
-                    <span>View Full Details</span>
+                    <span>{t.common.viewFullDetails}</span>
                     <span className="material-symbols-outlined text-lg">arrow_forward</span>
                   </button>
 
@@ -528,7 +537,7 @@ export default function Dashboard() {
                     >
                       {isCurrentSaved ? 'bookmark' : 'bookmark_border'}
                     </span>
-                    <span>{isCurrentSaved ? 'Saved' : 'Save'}</span>
+                    <span>{isCurrentSaved ? t.common.saved : t.common.save}</span>
                   </button>
                 </div>
               </>
@@ -545,13 +554,13 @@ export default function Dashboard() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="px-2 py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase">
-                      ALL CLEAR
+                      {t.common.allClear}
                     </span>
                     <h2 className="font-headline text-headline-sm text-on-surface mt-0.5">
-                      No Active Elephant Sightings
+                      {t.dashboard.noActiveTitle}
                     </h2>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      {RISK_ZONES.length} historical corridors monitored across your network.
+                      {RISK_ZONES.length} {t.dashboard.noActiveDesc}
                     </p>
                   </div>
                 </div>
@@ -562,7 +571,7 @@ export default function Dashboard() {
                     className="h-11 rounded-xl bg-primary-container text-on-primary-container font-label text-label-lg flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
                     <span className="material-symbols-outlined text-lg">add_alert</span>
-                    <span>Report Sighting</span>
+                    <span>{t.common.reportSighting}</span>
                   </button>
                   <button
                     type="button"
@@ -570,7 +579,7 @@ export default function Dashboard() {
                     className="h-11 rounded-xl bg-surface-container-highest text-on-surface font-label text-label-lg flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                   >
                     <span className="material-symbols-outlined text-lg">notifications_active</span>
-                    <span>Live Alerts</span>
+                    <span>{t.common.liveAlerts}</span>
                   </button>
                 </div>
               </div>

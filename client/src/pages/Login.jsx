@@ -1,90 +1,21 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import { DEMO_TOKEN, DEMO_USERS } from '../data/demoData';
 import { API_URL } from '../config/api';
-
-const TRANSLATIONS = {
-  en: {
-    label: 'English',
-    fullLabel: 'English',
-    welcome: 'Welcome Back',
-    subtitle: 'Sign in to navigate wildlife corridors safely',
-    selectRole: 'Select Role',
-    commuter: 'Commuter',
-    ranger: 'Wildlife Ranger',
-    commuterHint: 'Live corridor alerts & safe route guidance',
-    rangerHint: 'Field sighting logs & corridor risk analytics',
-    emailLabel: 'Email Address',
-    passwordLabel: 'Password',
-    forgotPassword: 'Forgot Password?',
-    loginBtn: 'Log In',
-    signingIn: 'Signing In...',
-    noAccount: "Don't have an account?",
-    signUp: 'Sign Up',
-  },
-  si: {
-    label: 'සිංහල',
-    fullLabel: 'සිංහල (Sinhala)',
-    welcome: 'නැවත සාදරයෙන් පිළිගනිමු',
-    subtitle: 'වනජීවී මාර්ග හරහා ආරක්ෂිතව ගමන් කිරීමට පිවිසෙන්න',
-    selectRole: 'භූමිකාව තෝරන්න',
-    commuter: 'මගියා',
-    ranger: 'වනජීවී නිලධාරී',
-    commuterHint: 'සජීවී වනජීවී අනතුරු ඇඟවීම් සහ ආරක්ෂිත මාර්ග උපදෙස්',
-    rangerHint: 'ක්ෂේත්‍ර වාර්තා සහ අවදානම් කලාප විශ්ලේෂණ',
-    emailLabel: 'විද්‍යුත් තැපෑල',
-    passwordLabel: 'මුරපදය',
-    forgotPassword: 'මුරපදය අමතකද?',
-    loginBtn: 'පිවිසෙන්න',
-    signingIn: 'පිවිසෙමින්...',
-    noAccount: 'ගිණුමක් නැද්ද?',
-    signUp: 'ලියාපදිංචි වන්න',
-  },
-  ta: {
-    label: 'தமிழ்',
-    fullLabel: 'தமிழ் (Tamil)',
-    welcome: 'மீண்டும் வருக',
-    subtitle: 'வனவிலங்கு வழித்தடங்களில் பாதுகாப்பாக பயணிக்க உள்நுழையவும்',
-    selectRole: 'பங்கைத் தேர்ந்தெடுக்கவும்',
-    commuter: 'பயணி',
-    ranger: 'வனவிலங்கு அதிகாரி',
-    commuterHint: 'நேரடி எச்சரிக்கைகள் & பாதுகாப்பான பாதை வழிகாட்டல்',
-    rangerHint: 'களப் பதிவுகள் & வழித்தட ஆபத்து பகுப்பாய்வு',
-    emailLabel: 'மின்னஞ்சல் முகவரி',
-    passwordLabel: 'கடவுச்சொல்',
-    forgotPassword: 'கடவுச்சொல் மறந்ததா?',
-    loginBtn: 'உள்நுழைய',
-    signingIn: 'உள்நுழைகிறது...',
-    noAccount: 'கணக்கு இல்லையா?',
-    signUp: 'பதிவு செய்க',
-  },
-};
+import { useLanguage } from '../context/LanguageContext';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 export default function Login() {
   const navigate = useNavigate();
+  const { t: allT } = useLanguage();
+  const t = allT.login;
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [isRangerLogin, setIsRangerLogin] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [infoNotice, setInfoNotice] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const [lang, setLang] = useState('en');
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const langRef = useRef(null);
-
-  const t = TRANSLATIONS[lang];
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (langRef.current && !langRef.current.contains(e.target)) {
-        setLangMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -144,52 +75,8 @@ export default function Login() {
     <main className="min-h-screen w-full bg-surface text-on-surface font-body pt-safe pb-safe flex flex-col">
       <div className="flex flex-col w-full max-w-md mx-auto px-margin py-space-lg gap-space-lg flex-1 justify-center">
         {/* Language Selector Top Bar */}
-        <div className="relative flex items-center justify-end w-full" ref={langRef}>
-          <button
-            type="button"
-            aria-expanded={langMenuOpen}
-            aria-haspopup="listbox"
-            aria-label="Change language"
-            onClick={() => setLangMenuOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high border border-border text-on-surface font-label text-label-md shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <span className="material-symbols-outlined text-primary text-[18px]">language</span>
-            <span>{t.label}</span>
-            <span className="material-symbols-outlined text-on-surface-variant text-[16px]">
-              expand_more
-            </span>
-          </button>
-
-          {langMenuOpen && (
-            <div
-              role="listbox"
-              className="absolute right-0 top-11 z-30 w-44 rounded-xl bg-surface-container-lowest border border-border shadow-xl p-1.5 flex flex-col gap-1"
-            >
-              {Object.entries(TRANSLATIONS).map(([code, dict]) => {
-                const active = lang === code;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    onClick={() => {
-                      setLang(code);
-                      setLangMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg font-label text-label-md text-left transition-colors ${
-                      active
-                        ? 'bg-primary text-on-primary'
-                        : 'text-on-surface hover:bg-surface-container-low'
-                    }`}
-                  >
-                    <span>{dict.fullLabel}</span>
-                    {active && <span className="material-symbols-outlined text-[16px]">check</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+        <div className="relative flex items-center justify-end w-full">
+          <LanguageSwitcher compact={false} />
         </div>
 
         {/* Brand Logo & Heading */}
@@ -369,7 +256,7 @@ export default function Login() {
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-label-sm uppercase tracking-wider text-on-tertiary-container flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[16px]">science</span>
-              Temporary UI Preview Login
+              {t.previewTitle}
             </span>
             <span className="px-2 py-0.5 rounded bg-surface-container-lowest text-primary font-mono text-[10px] font-semibold uppercase">
               Offline Bypass
@@ -382,7 +269,7 @@ export default function Login() {
               className="h-10 rounded-xl bg-primary-container hover:bg-primary-hover text-on-primary-container font-label text-label-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-[16px]">directions_car</span>
-              <span>Demo Commuter</span>
+              <span>{t.demoCommuter}</span>
             </button>
             <button
               type="button"
@@ -390,7 +277,7 @@ export default function Login() {
               className="h-10 rounded-xl bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-[16px]">shield_person</span>
-              <span>Demo Ranger</span>
+              <span>{t.demoRanger}</span>
             </button>
           </div>
           <p className="font-mono text-[11px] text-on-surface-variant text-center">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
 
@@ -30,6 +31,7 @@ function ToggleSwitch({ checked, onChange, label }) {
 export default function Settings() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
+  const { lang, setLang, t, languages } = useLanguage();
 
   const [alarmSound, setAlarmSound] = useState(
     () => localStorage.getItem('wr_alarm_sound') !== 'false'
@@ -50,7 +52,7 @@ export default function Settings() {
     alertRadius < 1000 ? `${alertRadius} m` : `${(alertRadius / 1000).toFixed(1)} km`;
 
   const handleLogout = () => {
-    if (window.confirm('Are you sure you want to sign out?')) {
+    if (window.confirm(t.settings.signOutConfirm)) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       localStorage.removeItem('userInfo');
@@ -60,7 +62,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Settings" variant="stack" />
+      <TopHeader title={t.headers.settings} variant="stack" />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin py-space-md pb-space-xl gap-space-lg">
@@ -78,7 +80,7 @@ export default function Settings() {
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="font-title text-title-md text-on-surface truncate">
-                  Corridor Guard Active
+                  {t.settings.guardActive}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant truncate">
                   Offline sectors synced • {formattedRadius} radar
@@ -86,7 +88,7 @@ export default function Settings() {
               </div>
             </div>
             <span className="px-2.5 py-1 rounded-lg bg-surface-container-high text-primary font-label text-label-sm uppercase tracking-wider shrink-0">
-              Ready
+              {t.settings.ready}
             </span>
           </div>
 
@@ -94,11 +96,11 @@ export default function Settings() {
           <section className="flex flex-col gap-space-sm">
             <div className="flex items-center justify-between px-1">
               <h2 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface-variant">
-                Appearance
+                {t.settings.appearance}
               </h2>
-              <span className="font-label text-label-sm text-outline uppercase">Display</span>
+              <span className="font-label text-label-sm text-outline uppercase">{t.settings.display}</span>
             </div>
-            <div className="bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60">
+            <div className="bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60 flex flex-col gap-space-md">
               <div className="flex items-center justify-between gap-space-md">
                 <div className="flex items-center gap-space-md min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
@@ -110,9 +112,9 @@ export default function Settings() {
                     </span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-title text-title-md text-on-surface">Dark Mode</span>
+                    <span className="font-title text-title-md text-on-surface">{t.settings.darkMode}</span>
                     <span className="font-body text-body-sm text-on-surface-variant">
-                      {theme === 'dark' ? 'High-contrast night cabin' : 'Forest mist daylight mode'}
+                      {theme === 'dark' ? t.settings.darkModeDescDark : t.settings.darkModeDescLight}
                     </span>
                   </div>
                 </div>
@@ -122,6 +124,40 @@ export default function Settings() {
                   label="Toggle Dark Mode"
                 />
               </div>
+
+              {/* Language Selector */}
+              <div className="pt-space-sm border-t border-border-subtle/60 flex flex-col gap-space-sm">
+                <div className="flex items-center gap-space-md">
+                  <div className="w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined">language</span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md text-on-surface">{t.settings.languageTitle}</span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      {t.settings.languageDesc}
+                    </span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-space-xs">
+                  {languages.map((item) => {
+                    const active = item.code === lang;
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        onClick={() => setLang(item.code)}
+                        className={`h-10 rounded-xl font-label text-label-md transition-all cursor-pointer ${
+                          active
+                            ? 'bg-primary-container text-on-primary-container shadow-sm font-bold'
+                            : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-border-subtle/60'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </section>
 
@@ -129,9 +165,9 @@ export default function Settings() {
           <section className="flex flex-col gap-space-sm">
             <div className="flex items-center justify-between px-1">
               <h2 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface-variant">
-                Safety &amp; Drive Mode
+                {t.settings.safetyDrive}
               </h2>
-              <span className="font-label text-label-sm text-primary uppercase">Active Radar</span>
+              <span className="font-label text-label-sm text-primary uppercase">{t.settings.activeRadar}</span>
             </div>
 
             <div className="bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60 flex flex-col gap-space-lg">
@@ -147,10 +183,10 @@ export default function Settings() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-title-md text-on-surface">
-                      Proximity Alarm Sound
+                      {t.settings.alarmSound}
                     </span>
                     <span className="font-body text-body-sm text-on-surface-variant">
-                      Audible chime near elephant herds
+                      {t.settings.alarmSoundDesc}
                     </span>
                   </div>
                 </div>
@@ -170,7 +206,7 @@ export default function Settings() {
                 <div className="flex items-center justify-between gap-space-sm">
                   <div className="flex items-center gap-space-sm">
                     <span className="material-symbols-outlined text-primary text-[20px]">radar</span>
-                    <span className="font-title text-title-md text-on-surface">Alert Radius</span>
+                    <span className="font-title text-title-md text-on-surface">{t.settings.alertRadius}</span>
                   </div>
                   <span className="font-headline text-headline-md text-primary tabular-nums">
                     {formattedRadius}
@@ -209,10 +245,10 @@ export default function Settings() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-title-md text-on-surface">
-                      Push Notifications
+                      {t.settings.pushNotifications}
                     </span>
                     <span className="font-body text-body-sm text-on-surface-variant">
-                      Live corridor &amp; ranger advisories
+                      {t.settings.pushDesc}
                     </span>
                   </div>
                 </div>
@@ -234,10 +270,10 @@ export default function Settings() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-title-md text-on-surface">
-                      Vibration Alerts
+                      {t.settings.vibrationAlerts}
                     </span>
                     <span className="font-body text-body-sm text-on-surface-variant">
-                      Haptic pulse on mount or pocket
+                      {t.settings.vibrationDesc}
                     </span>
                   </div>
                 </div>
@@ -258,9 +294,9 @@ export default function Settings() {
           <section className="flex flex-col gap-space-sm">
             <div className="flex items-center justify-between px-1">
               <h2 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface-variant">
-                Account &amp; App
+                {t.settings.accountApp}
               </h2>
-              <span className="font-label text-label-sm text-outline uppercase">System</span>
+              <span className="font-label text-label-sm text-outline uppercase">{t.settings.system}</span>
             </div>
 
             <div className="bg-surface-container rounded-2xl p-space-md shadow-sm border border-border-subtle/60 flex flex-col gap-space-md">
@@ -276,7 +312,7 @@ export default function Settings() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-title-md text-on-surface">
-                      Offline Map Cache
+                      {t.settings.offlineCache}
                     </span>
                     <span className="font-body text-body-sm text-on-surface-variant">
                       {cacheCleared
@@ -301,14 +337,14 @@ export default function Settings() {
                   <span className="material-symbols-outlined text-error text-[20px]">
                     delete_sweep
                   </span>
-                  <span className="font-label text-label-lg">Clear Cache</span>
+                  <span className="font-label text-label-lg">{t.settings.clearCache}</span>
                 </div>
                 <span
                   className={`font-label text-label-sm uppercase ${
                     cacheCleared ? 'text-secondary' : 'text-on-surface-variant'
                   }`}
                 >
-                  {cacheCleared ? 'Cleared' : '142 MB'}
+                  {cacheCleared ? t.settings.cleared : '142 MB'}
                 </span>
               </button>
 
@@ -317,7 +353,7 @@ export default function Settings() {
                   <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
                     verified
                   </span>
-                  <span className="font-body text-body-md text-on-surface-variant">App Version</span>
+                  <span className="font-body text-body-md text-on-surface-variant">{t.settings.appVersion}</span>
                 </div>
                 <span className="font-mono text-label-md text-on-surface bg-surface-container-high px-2.5 py-1 rounded-lg">
                   v2.4.0 PWA
@@ -334,7 +370,7 @@ export default function Settings() {
                     <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
                       info
                     </span>
-                    <span className="font-body text-body-md text-on-surface">About WildRoute</span>
+                    <span className="font-body text-body-md text-on-surface">{t.settings.aboutWildRoute}</span>
                   </div>
                   <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
                     chevron_right
@@ -350,7 +386,7 @@ export default function Settings() {
                     <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
                       policy
                     </span>
-                    <span className="font-body text-body-md text-on-surface">Privacy Policy</span>
+                    <span className="font-body text-body-md text-on-surface">{t.settings.privacyPolicy}</span>
                   </div>
                   <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
                     chevron_right
@@ -366,7 +402,7 @@ export default function Settings() {
                     <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
                       gavel
                     </span>
-                    <span className="font-body text-body-md text-on-surface">Terms of Service</span>
+                    <span className="font-body text-body-md text-on-surface">{t.settings.termsOfService}</span>
                   </div>
                   <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
                     chevron_right
@@ -383,7 +419,7 @@ export default function Settings() {
             className="w-full h-12 rounded-xl bg-error-container text-on-error-container font-label text-label-lg uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-transform"
           >
             <span className="material-symbols-outlined text-[20px]">logout</span>
-            <span>Sign Out</span>
+            <span>{t.common.signOut}</span>
           </button>
         </div>
       </main>

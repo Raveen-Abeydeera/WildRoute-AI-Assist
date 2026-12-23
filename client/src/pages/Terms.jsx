@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { useLanguage } from '../context/LanguageContext';
 
 const CLAUSES = [
   {
@@ -23,6 +24,7 @@ const CLAUSES = [
 
 export default function Terms() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [openClause, setOpenClause] = useState('clause-1');
 
   const scrollToSection = (id) => {
@@ -34,7 +36,7 @@ export default function Terms() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Terms Of Service" variant="stack" />
+      <TopHeader title={t.headers.terms} variant="stack" />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin pb-space-xl">
@@ -48,7 +50,7 @@ export default function Terms() {
                 >
                   verified_user
                 </span>
-                Last Updated: March 2026
+                {t.terms.updated}
               </span>
               <span className="inline-flex items-center gap-space-xs text-on-surface-variant font-label text-label-sm">
                 <span className="material-symbols-outlined text-[14px]">schedule</span>
@@ -113,13 +115,13 @@ export default function Terms() {
                 </div>
                 <div className="flex flex-col gap-space-xs min-w-0">
                   <span className="font-label text-label-sm uppercase tracking-wider opacity-90">
-                    Critical Safety Notice
+                    {t.terms.noticeBadge}
                   </span>
                   <h2 className="font-headline text-headline-sm uppercase tracking-tight">
-                    Safe Driving Disclaimer
+                    {t.terms.disclaimerTitle}
                   </h2>
                   <p className="font-body text-body-md font-semibold leading-snug mt-space-xs">
-                    Do not operate this app while driving; use hands-free Drive Mode.
+                    {t.terms.disclaimerBold}
                   </p>
                 </div>
               </div>
@@ -138,7 +140,7 @@ export default function Terms() {
           <section id="community-guidelines" className="mb-space-lg flex flex-col gap-space-md">
             <h2 className="font-headline text-headline-md uppercase tracking-tight text-on-surface flex items-center gap-space-sm">
               <span className="material-symbols-outlined text-primary">campaign</span>
-              Community Reporting Guidelines
+              {t.terms.guidelinesTitle}
             </h2>
             <p className="font-body text-body-md text-on-surface-variant">
               Accurate, respectful reporting protects both travelers and endangered elephant herds.
@@ -196,7 +198,7 @@ export default function Terms() {
           <section id="service-terms" className="mb-space-lg flex flex-col gap-space-md">
             <h2 className="font-headline text-headline-md uppercase tracking-tight text-on-surface flex items-center gap-space-sm">
               <span className="material-symbols-outlined text-primary">gavel</span>
-              Service Terms
+              {t.terms.serviceTermsTitle}
             </h2>
             <div className="flex flex-col gap-space-sm">
               {CLAUSES.map((clause) => {
@@ -260,7 +262,7 @@ export default function Terms() {
               className="mt-space-xs w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg uppercase tracking-wide flex items-center justify-center gap-space-xs shadow-md active:scale-[0.98] transition-all"
             >
               <span className="material-symbols-outlined text-[20px]">check_circle</span>
-              Acknowledge &amp; Return
+              {t.terms.acknowledgeReturn}
             </button>
           </section>
         </div>

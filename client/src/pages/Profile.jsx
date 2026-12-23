@@ -6,9 +6,11 @@ import TopHeader from '../components/TopHeader';
 import BottomNav from '../components/BottomNav';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
 import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
@@ -81,13 +83,13 @@ export default function Profile() {
   if (loading) {
     return (
       <div className="min-h-screen w-full bg-surface text-on-surface flex flex-col">
-        <TopHeader title="Profile" variant="tab" />
+        <TopHeader title={t.headers.profile} variant="tab" />
         <div className="flex-1 flex flex-col items-center justify-center pt-16 gap-3">
           <span className="material-symbols-outlined text-4xl text-primary animate-spin">
             progress_activity
           </span>
           <span className="font-label text-label-md uppercase text-on-surface-variant">
-            Loading Field Profile...
+            {t.profile.loading}
           </span>
         </div>
         <BottomNav />
@@ -103,7 +105,7 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Profile" variant="tab" />
+      <TopHeader title={t.headers.profile} variant="tab" />
 
       <main className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin py-space-md gap-space-md">
@@ -152,8 +154,8 @@ export default function Profile() {
                   </span>
                   <span className="font-label text-label-sm uppercase tracking-wider truncate">
                     {isRanger
-                      ? 'Verified Wildlife Ranger'
-                      : `Verified Contributor • ${user.points || 0} pts`}
+                      ? t.profile.verifiedRanger
+                      : `${t.profile.verifiedContributor} • ${user.points || 0} pts`}
                   </span>
                 </div>
               </div>
@@ -165,7 +167,7 @@ export default function Profile() {
                   {stats.reportCount ?? 0}
                 </span>
                 <span className="font-label text-label-sm text-on-surface-variant leading-tight mt-0.5">
-                  Reports Submitted
+                  {t.profile.reportsSubmitted}
                 </span>
               </div>
               <div className="flex flex-col items-center text-center min-w-0">
@@ -173,7 +175,7 @@ export default function Profile() {
                   {stats.verifiedCount ?? 0}
                 </span>
                 <span className="font-label text-label-sm text-on-surface-variant leading-tight mt-0.5">
-                  Alerts Confirmed
+                  {t.profile.alertsConfirmed}
                 </span>
               </div>
               <div className="flex flex-col items-center text-center min-w-0">
@@ -181,7 +183,7 @@ export default function Profile() {
                   {stats.zonesCount ?? savedCount}
                 </span>
                 <span className="font-label text-label-sm text-on-surface-variant leading-tight mt-0.5">
-                  Saved Zones
+                  {t.profile.savedZones}
                 </span>
               </div>
             </div>
@@ -206,10 +208,10 @@ export default function Profile() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-title-md text-secondary-fixed truncate">
-                      Ranger Dashboard
+                      {t.profile.rangerDashboard}
                     </span>
                     <span className="font-body text-body-sm text-on-secondary-container/90 truncate">
-                      Switch to live corridor telemetry &amp; triage logs
+                      {t.profile.rangerSubtitle}
                     </span>
                   </div>
                 </div>
@@ -223,7 +225,7 @@ export default function Profile() {
           {/* Account & Activity List */}
           <section className="flex flex-col gap-space-sm">
             <span className="font-label text-label-md text-on-surface-variant uppercase tracking-wider px-space-xs">
-              Account &amp; Activity
+              {t.profile.accountActivity}
             </span>
             <div className="flex flex-col rounded-2xl bg-surface-container overflow-hidden shadow-sm border border-border-subtle/60 divide-y divide-border-subtle/50">
               <button
@@ -236,7 +238,7 @@ export default function Profile() {
                     <span className="material-symbols-outlined text-[20px]">person_edit</span>
                   </span>
                   <span className="font-body text-body-lg text-on-surface truncate">
-                    Edit Profile
+                    {t.profile.editProfile}
                   </span>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -259,7 +261,7 @@ export default function Profile() {
                     </span>
                   </span>
                   <span className="font-body text-body-lg text-on-surface truncate">
-                    Saved Sightings
+                    {t.profile.savedSightings}
                   </span>
                 </div>
                 <div className="flex items-center gap-space-xs shrink-0">
@@ -281,7 +283,7 @@ export default function Profile() {
                   <span className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-[20px]">settings</span>
                   </span>
-                  <span className="font-body text-body-lg text-on-surface truncate">Settings</span>
+                  <span className="font-body text-body-lg text-on-surface truncate">{t.profile.settings}</span>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
                   chevron_right
@@ -294,7 +296,7 @@ export default function Profile() {
           {recentReports.length > 0 && (
             <section className="flex flex-col gap-space-sm">
               <span className="font-label text-label-md text-on-surface-variant uppercase tracking-wider px-space-xs">
-                My Recent Reports
+                {t.profile.recentReports}
               </span>
               <div className="flex flex-col gap-space-sm">
                 {recentReports.slice(0, 4).map((report) => (
@@ -332,7 +334,7 @@ export default function Profile() {
                         </span>
                       </div>
                       <p className="font-body text-body-sm text-on-surface-variant truncate mt-0.5">
-                        Tap to view full corridor report
+                        {t.profile.tapToView}
                       </p>
                     </div>
                   </article>
@@ -344,7 +346,7 @@ export default function Profile() {
           {/* Information & Legal */}
           <section className="flex flex-col gap-space-sm">
             <span className="font-label text-label-md text-on-surface-variant uppercase tracking-wider px-space-xs">
-              Information &amp; Legal
+              {t.profile.infoLegal}
             </span>
             <div className="flex flex-col rounded-2xl bg-surface-container overflow-hidden shadow-sm border border-border-subtle/60 divide-y divide-border-subtle/50">
               <button
@@ -357,7 +359,7 @@ export default function Profile() {
                     <span className="material-symbols-outlined text-[20px]">info</span>
                   </span>
                   <span className="font-body text-body-lg text-on-surface truncate">
-                    About WildRoute
+                    {t.profile.aboutWildRoute}
                   </span>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -375,7 +377,7 @@ export default function Profile() {
                     <span className="material-symbols-outlined text-[20px]">policy</span>
                   </span>
                   <span className="font-body text-body-lg text-on-surface truncate">
-                    Privacy Policy
+                    {t.profile.privacyPolicy}
                   </span>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -393,7 +395,7 @@ export default function Profile() {
                     <span className="material-symbols-outlined text-[20px]">gavel</span>
                   </span>
                   <span className="font-body text-body-lg text-on-surface truncate">
-                    Terms of Service
+                    {t.profile.termsOfService}
                   </span>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -410,7 +412,7 @@ export default function Profile() {
             className="w-full min-h-[48px] rounded-xl bg-error-container text-on-error-container px-space-md py-space-sm flex items-center justify-center gap-space-sm shadow-sm hover:opacity-95 transition-transform active:scale-[0.98]"
           >
             <span className="material-symbols-outlined text-[20px]">logout</span>
-            <span className="font-label text-label-lg uppercase tracking-wider">Log Out</span>
+            <span className="font-label text-label-lg uppercase tracking-wider">{t.common.logOut}</span>
           </button>
         </div>
       </main>

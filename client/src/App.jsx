@@ -19,6 +19,7 @@ import DriveMode from "./pages/DriveMode";
 import Success from "./pages/Success";
 import SightingDetails from "./pages/SightingDetails";
 import { ThemeProvider } from "./context/ThemeContext";
+import { LanguageProvider } from "./context/LanguageContext";
 
 function App() {
   const [loading, setLoading] = useState(true);
@@ -35,16 +36,19 @@ function App() {
   if (loading) {
     return (
       <ThemeProvider>
-        <Router>
-          <Splash />
-        </Router>
+        <LanguageProvider>
+          <Router>
+            <Splash />
+          </Router>
+        </LanguageProvider>
       </ThemeProvider>
     );
   }
 
   return (
     <ThemeProvider>
-      <Router>
+      <LanguageProvider>
+        <Router>
         <Routes>
           <Route path="/" element={<Onboarding />} />
           <Route path="/login" element={<Login />} />
@@ -71,7 +75,8 @@ function App() {
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
-      </Router>
+        </Router>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

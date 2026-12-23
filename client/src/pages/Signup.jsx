@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 export default function Signup() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [role, setRole] = useState('driver'); // 'driver' | 'ranger'
   const [formData, setFormData] = useState({
     fullName: '',
@@ -72,16 +75,9 @@ export default function Signup() {
             <span className="material-symbols-outlined">arrow_back</span>
           </button>
           <h1 className="font-headline text-headline-md text-on-surface tracking-wide uppercase">
-            Create Account
+            {t.signup.title}
           </h1>
-          <div className="w-11 h-11 flex items-center justify-center rounded-full bg-surface-container-low text-primary">
-            <span
-              className="material-symbols-outlined"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              route
-            </span>
-          </div>
+          <LanguageSwitcher compact />
         </header>
 
         {/* Welcoming Corridor Banner */}
@@ -97,9 +93,9 @@ export default function Signup() {
               </span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-title text-title-md text-on-surface">Join the WildRoute Network</p>
+              <p className="font-title text-title-md text-on-surface">{t.signup.joinTitle}</p>
               <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
-                Protect wildlife corridors with real-time alerts and community sightings.
+                {t.signup.joinSubtitle}
               </p>
             </div>
           </div>
@@ -117,7 +113,7 @@ export default function Signup() {
           {/* Role Selector Pills */}
           <div className="flex flex-col gap-space-xs">
             <span className="font-label text-label-md text-on-surface-variant uppercase">
-              Select Your Role
+              {t.signup.selectRole}
             </span>
             <div className="grid grid-cols-2 gap-space-sm p-1 rounded-xl bg-surface-container-low border border-border-subtle/70">
               <button
@@ -135,7 +131,7 @@ export default function Signup() {
                 >
                   directions_car
                 </span>
-                <span className="truncate">Driver / Community</span>
+                <span className="truncate">{t.signup.driverRole}</span>
               </button>
               <button
                 type="button"
@@ -152,13 +148,11 @@ export default function Signup() {
                 >
                   shield_person
                 </span>
-                <span className="truncate">Wildlife Ranger</span>
+                <span className="truncate">{t.signup.rangerRole}</span>
               </button>
             </div>
             <p className="font-body text-body-sm text-secondary px-1">
-              {role === 'driver'
-                ? 'Receive live elephant crossing alerts & report sightings on your route.'
-                : 'Access field analytics, patrol heatmaps & verified corridor alerts (@slwildlife.lk).'}
+              {role === 'driver' ? t.signup.driverHint : t.signup.rangerHint}
             </p>
           </div>
 
@@ -168,7 +162,7 @@ export default function Signup() {
               htmlFor="full-name"
               className="font-label text-label-md text-on-surface-variant uppercase"
             >
-              Full Name
+              {t.signup.fullName}
             </label>
             <div className="flex items-center gap-space-sm bg-surface-container-low rounded-xl px-space-md h-12 border border-border-subtle focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
               <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -192,7 +186,7 @@ export default function Signup() {
               htmlFor="signup-email"
               className="font-label text-label-md text-on-surface-variant uppercase"
             >
-              Email Address
+              {t.signup.email}
             </label>
             <div className="flex items-center gap-space-sm bg-surface-container-low rounded-xl px-space-md h-12 border border-border-subtle focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
               <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -216,7 +210,7 @@ export default function Signup() {
               htmlFor="signup-phone"
               className="font-label text-label-md text-on-surface-variant uppercase"
             >
-              Phone Number
+              {t.signup.phone}
             </label>
             <div className="flex items-center gap-space-sm bg-surface-container-low rounded-xl px-space-md h-12 border border-border-subtle focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
               <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -243,7 +237,7 @@ export default function Signup() {
               htmlFor="signup-password"
               className="font-label text-label-md text-on-surface-variant uppercase"
             >
-              Password
+              {t.signup.password}
             </label>
             <div className="flex items-center gap-space-sm bg-surface-container-low rounded-xl px-space-md h-12 border border-border-subtle focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
               <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -277,7 +271,7 @@ export default function Signup() {
               htmlFor="confirm-password"
               className="font-label text-label-md text-on-surface-variant uppercase"
             >
-              Confirm Password
+              {t.signup.confirmPassword}
             </label>
             <div className="flex items-center gap-space-sm bg-surface-container-low rounded-xl px-space-md h-12 border border-border-subtle focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
               <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -330,21 +324,21 @@ export default function Signup() {
               </span>
             </span>
             <span className="font-body text-body-sm text-on-surface-variant leading-relaxed">
-              I agree to the{' '}
+              {t.signup.agreePrefix}{' '}
               <Link
                 to="/terms"
                 className="text-primary font-label text-label-md underline-offset-2 hover:underline"
               >
-                Terms of Service
+                {t.headers.terms}
               </Link>{' '}
-              and{' '}
+              {t.signup.and}{' '}
               <Link
                 to="/privacy"
                 className="text-primary font-label text-label-md underline-offset-2 hover:underline"
               >
-                Privacy Policy
+                {t.headers.privacy}
               </Link>{' '}
-              for wildlife corridor safety.
+              {t.signup.agreeSuffix}
             </span>
           </label>
 
@@ -359,11 +353,11 @@ export default function Signup() {
                 <span className="material-symbols-outlined text-[20px] animate-spin">
                   progress_activity
                 </span>
-                <span>Creating Account...</span>
+                <span>{t.signup.creating}</span>
               </>
             ) : (
               <>
-                <span>Create Account</span>
+                <span>{t.signup.submit}</span>
                 <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
               </>
             )}
@@ -373,10 +367,10 @@ export default function Signup() {
         {/* Link Back to Login */}
         <div className="flex items-center justify-center gap-space-xs pt-space-xs">
           <span className="font-body text-body-md text-on-surface-variant">
-            Already have an account?
+            {t.signup.alreadyAccount}
           </span>
           <Link to="/login" className="font-label text-label-lg text-primary hover:underline">
-            Log In
+            {t.signup.logIn}
           </Link>
         </div>
       </div>

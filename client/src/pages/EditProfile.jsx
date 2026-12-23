@@ -5,9 +5,11 @@ import { API_URL } from '../config/api';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
 import { isDemoSession } from '../data/demoData';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function EditProfile() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const fileInputRef = useRef(null);
 
   const [loading, setLoading] = useState(false);
@@ -127,7 +129,7 @@ export default function EditProfile() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Edit Profile" variant="stack" onBack={() => navigate('/profile')} />
+      <TopHeader title={t.headers.editProfile} variant="stack" onBack={() => navigate('/profile')} />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto flex-1">
@@ -181,7 +183,7 @@ export default function EditProfile() {
                   verified
                 </span>
                 <span className="font-label text-label-sm uppercase tracking-wider">
-                  Corridor Responder
+                  {t.editProfile.responderBadge}
                 </span>
               </div>
             </div>
@@ -194,7 +196,7 @@ export default function EditProfile() {
                   htmlFor="ep-fullName"
                   className="font-label text-label-md uppercase tracking-wider text-on-surface-variant px-1"
                 >
-                  Full Name
+                  {t.editProfile.fullName}
                 </label>
                 <div className="flex items-center gap-space-sm bg-surface-container rounded-xl px-space-md py-3 shadow-xs border border-border-subtle/60 focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
                   <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -218,7 +220,7 @@ export default function EditProfile() {
                   htmlFor="ep-email"
                   className="font-label text-label-md uppercase tracking-wider text-on-surface-variant px-1"
                 >
-                  Email Address
+                  {t.editProfile.email}
                 </label>
                 <div className="flex items-center gap-space-sm bg-surface-container rounded-xl px-space-md py-2.5 shadow-xs border border-border-subtle/60 focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
                   <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -256,7 +258,7 @@ export default function EditProfile() {
                   htmlFor="ep-phone"
                   className="font-label text-label-md uppercase tracking-wider text-on-surface-variant px-1"
                 >
-                  Phone Number
+                  {t.editProfile.phone}
                 </label>
                 <div className="flex items-center gap-space-sm bg-surface-container rounded-xl px-space-md py-3 shadow-xs border border-border-subtle/60 focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
                   <span className="material-symbols-outlined text-on-surface-variant text-[20px]">
@@ -281,9 +283,9 @@ export default function EditProfile() {
                     htmlFor="ep-address"
                     className="font-label text-label-md uppercase tracking-wider text-on-surface-variant"
                   >
-                    Home Region / Address
+                    {t.editProfile.homeRegion}
                   </label>
-                  <span className="font-label text-label-sm text-primary">Active Zone</span>
+                  <span className="font-label text-label-sm text-primary">{t.editProfile.activeZone}</span>
                 </div>
                 <div className="flex items-start gap-space-sm bg-surface-container rounded-xl px-space-md py-3 shadow-xs border border-border-subtle/60 focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors">
                   <span
@@ -308,10 +310,10 @@ export default function EditProfile() {
               <div className="flex flex-col gap-space-sm mt-space-xs pt-space-md border-t border-border-subtle">
                 <div className="flex items-center justify-between px-1">
                   <span className="font-headline text-title-lg text-on-surface">
-                    Security &amp; Password
+                    {t.editProfile.securityPassword}
                   </span>
                   <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                    Optional
+                    {t.editProfile.optional}
                   </span>
                 </div>
 
@@ -324,7 +326,7 @@ export default function EditProfile() {
                     type="password"
                     value={formData.currentPassword}
                     onChange={handleChange}
-                    placeholder="Current password"
+                    placeholder={t.editProfile.currentPassword}
                     className="w-full bg-transparent text-on-surface font-body text-body-md placeholder:text-outline focus:outline-none"
                   />
                 </div>
@@ -338,7 +340,7 @@ export default function EditProfile() {
                     type="password"
                     value={formData.newPassword}
                     onChange={handleChange}
-                    placeholder="New password"
+                    placeholder={t.editProfile.newPassword}
                     className="w-full bg-transparent text-on-surface font-body text-body-md placeholder:text-outline focus:outline-none"
                   />
                 </div>
@@ -359,7 +361,7 @@ export default function EditProfile() {
               >
                 {loading ? 'sync' : 'check_circle'}
               </span>
-              <span>{loading ? 'Saving...' : 'Save Changes'}</span>
+              <span>{loading ? t.common.saving : t.editProfile.saveChanges}</span>
             </button>
           </div>
         </div>

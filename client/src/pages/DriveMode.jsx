@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
@@ -56,6 +57,7 @@ const STATIC_ZONES = [
 export default function DriveMode() {
   const navigate = useNavigate();
   const { theme } = useTheme();
+  const { t } = useLanguage();
 
   const [userLocation, setUserLocation] = useState(null);
   const [speed, setSpeed] = useState(0);
@@ -241,7 +243,7 @@ export default function DriveMode() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Drive Mode" variant="stack" onBack={() => navigate('/dashboard')} />
+      <TopHeader title={t.headers.driveMode} variant="stack" onBack={() => navigate('/dashboard')} />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin py-space-md gap-space-md flex-1">
@@ -279,7 +281,7 @@ export default function DriveMode() {
                         : 'bg-on-secondary-container/20 text-on-secondary-container'
                     }`}
                   >
-                    {isAlertActive ? 'CRITICAL' : 'CLEAR'}
+                    {isAlertActive ? t.common.critical : t.common.clear}
                   </span>
                   {dangerAlerts.length === 0 && (
                     <button
@@ -287,16 +289,16 @@ export default function DriveMode() {
                       onClick={() => setPreviewAlert((prev) => !prev)}
                       className="font-label text-label-sm uppercase underline opacity-85 hover:opacity-100 transition-opacity"
                     >
-                      {previewAlert ? 'Preview Safe' : 'Test Alert'}
+                      {previewAlert ? t.driveMode.previewSafe : t.driveMode.testAlert}
                     </button>
                   )}
                 </div>
                 <p className="font-headline text-headline-sm uppercase tracking-tight truncate mt-0.5">
                   {isAlertActive
                     ? dangerAlerts.length > 0
-                      ? `ELEPHANT ALERT — ${dangerAlerts.length} ZONE${dangerAlerts.length > 1 ? 'S' : ''}`
-                      : `ELEPHANT ALERT AHEAD — ${nearestInfo.distanceLabel}`
-                    : 'SAFE CORRIDOR — NO ACTIVE ALERTS'}
+                      ? `${t.driveMode.alertAhead} — ${dangerAlerts.length}`
+                      : `${t.driveMode.alertAhead} — ${nearestInfo.distanceLabel}`
+                    : t.driveMode.safeBanner}
                 </p>
               </div>
             </div>
@@ -334,7 +336,7 @@ export default function DriveMode() {
                 <>
                   <RecenterMap lat={userLocation.lat} lng={userLocation.lng} trigger={recenterTick} />
                   <Marker position={[userLocation.lat, userLocation.lng]} icon={driverMarkerIcon}>
-                    <Popup>Your Vehicle</Popup>
+                    <Popup>{t.driveMode.yourVehicle}</Popup>
                   </Marker>
                 </>
               )}
@@ -414,7 +416,7 @@ export default function DriveMode() {
           <div className="grid grid-cols-2 gap-space-md w-full">
             <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-border-subtle/60">
               <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                Current Speed
+                {t.driveMode.currentSpeed}
               </span>
               <div className="flex items-baseline gap-space-xs mt-1">
                 <span className="font-display text-display-lg-mobile text-on-surface tabular-nums">
@@ -426,7 +428,7 @@ export default function DriveMode() {
 
             <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between shadow-md border border-border-subtle/60">
               <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                Nearest Risk Zone
+                {t.driveMode.nearestRisk}
               </span>
               <div className="flex items-baseline gap-space-xs mt-1">
                 <span
@@ -443,7 +445,7 @@ export default function DriveMode() {
                     isAlertActive ? 'text-error' : 'text-secondary'
                   }`}
                 >
-                  {isAlertActive ? 'Ahead' : nearestInfo.subLabel}
+                  {isAlertActive ? t.driveMode.ahead : nearestInfo.subLabel}
                 </span>
               </div>
             </div>
@@ -463,7 +465,7 @@ export default function DriveMode() {
                 add_alert
               </span>
               <span className="font-headline text-headline-md uppercase tracking-wide">
-                Quick Report
+                {t.driveMode.quickReport}
               </span>
             </button>
 
@@ -473,7 +475,7 @@ export default function DriveMode() {
               className="w-full h-12 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface flex items-center justify-center gap-space-xs active:scale-[0.98] transition-all"
             >
               <span className="material-symbols-outlined text-lg">close</span>
-              <span className="font-label text-label-lg uppercase">Exit Drive Mode</span>
+              <span className="font-label text-label-lg uppercase">{t.driveMode.exitDriveMode}</span>
             </button>
           </div>
         </div>

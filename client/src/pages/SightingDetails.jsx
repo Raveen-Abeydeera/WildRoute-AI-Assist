@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Circle } from 'react-leaflet';
 import axios from 'axios';
 import { API_URL } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
 import { DEMO_SIGHTINGS, isDemoSession } from '../data/demoData';
@@ -35,6 +36,7 @@ const parseDescription = (desc = '') => {
 export default function SightingDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [sighting, setSighting] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
@@ -174,7 +176,7 @@ export default function SightingDetails() {
   if (loading) {
     return (
       <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-        <TopHeader title="Sighting Details" variant="stack" />
+        <TopHeader title={t.headers.sightingDetails} variant="stack" />
         <div className="flex-1 flex flex-col items-center justify-center pt-16 gap-3">
           <span className="material-symbols-outlined text-4xl text-primary animate-spin">
             progress_activity
@@ -190,7 +192,7 @@ export default function SightingDetails() {
   if (!sighting) {
     return (
       <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-        <TopHeader title="Sighting Details" variant="stack" />
+        <TopHeader title={t.headers.sightingDetails} variant="stack" />
         <div className="flex-1 flex flex-col items-center justify-center pt-16 px-margin text-center gap-space-md">
           <span className="material-symbols-outlined text-5xl text-outline">search_off</span>
           <h2 className="font-headline text-headline-md text-on-surface">Sighting Not Found</h2>
@@ -220,7 +222,7 @@ export default function SightingDetails() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Sighting Details" variant="stack" />
+      <TopHeader title={t.headers.sightingDetails} variant="stack" />
 
       <main className="flex flex-col relative w-full pt-16 pb-space-xl bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto">
@@ -294,7 +296,7 @@ export default function SightingDetails() {
                   {isVerified ? 'verified' : 'pending_actions'}
                 </span>
                 <span className="font-label text-label-sm uppercase">
-                  {isVerified ? 'Verified by Ranger' : 'Pending Verification'}
+                  {isVerified ? t.sightingDetails.verifiedByRanger : t.sightingDetails.pendingVerification}
                 </span>
               </div>
               <div className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface/90 backdrop-blur-md text-on-surface">
@@ -313,10 +315,10 @@ export default function SightingDetails() {
               </span>
               <div className="min-w-0">
                 <p className="font-headline text-headline-sm uppercase tracking-wide truncate">
-                  {isVerified ? 'CRITICAL PROXIMITY ALERT' : 'ACTIVE CORRIDOR ADVISORY'}
+                  {isVerified ? t.sightingDetails.criticalBanner : t.sightingDetails.advisoryBanner}
                 </p>
                 <p className="font-body text-body-sm opacity-90 truncate">
-                  Reduce speed to 20 km/h • Dim headlights near wildlife
+                  {t.sightingDetails.advisoryTip}
                 </p>
               </div>
             </div>
@@ -334,7 +336,7 @@ export default function SightingDetails() {
             <div className="rounded-2xl bg-surface-container p-space-md shadow-md border border-border-subtle/60 flex flex-col gap-space-sm">
               <div className="flex items-start justify-between gap-space-sm">
                 <div className="min-w-0">
-                  <p className="font-label text-label-sm uppercase text-primary">Corridor Location</p>
+                  <p className="font-label text-label-sm uppercase text-primary">{t.sightingDetails.corridorLocation}</p>
                   <h2 className="font-headline text-headline-md text-on-surface mt-0.5">
                     {parsed.notes}
                   </h2>
@@ -377,7 +379,7 @@ export default function SightingDetails() {
                   </MapContainer>
                   <div className="absolute bottom-2 left-2 right-2 z-[400] flex items-center justify-between pointer-events-none">
                     <span className="px-2.5 py-1 rounded-lg bg-surface/90 backdrop-blur-md font-label text-label-sm text-on-surface shadow-sm">
-                      High-Density Crossing
+                      {t.sightingDetails.highDensity}
                     </span>
                     <span className="px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-container font-label text-label-sm shadow-sm uppercase">
                       {sighting.status}
@@ -400,7 +402,7 @@ export default function SightingDetails() {
                 </div>
                 <div>
                   <p className="font-label text-label-sm uppercase text-on-surface-variant">
-                    Herd Composition
+                    {t.sightingDetails.herdComposition}
                   </p>
                   <p className="font-headline text-headline-sm text-on-surface">{parsed.count}</p>
                 </div>
@@ -414,11 +416,11 @@ export default function SightingDetails() {
                 </span>
                 <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-primary-container text-on-primary-container font-label text-label-md">
                   <span className="material-symbols-outlined text-body-sm">groups</span>
-                  {sighting.confirmations?.length || 0} Confirmations
+                  {sighting.confirmations?.length || 0} {t.sightingDetails.confirmations}
                 </span>
                 <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-secondary-container text-on-secondary-container font-label text-label-md">
                   <span className="material-symbols-outlined text-body-sm">check_circle</span>
-                  {sighting.safeVotes?.length || 0}/3 Safe Votes
+                  {sighting.safeVotes?.length || 0}/3 {t.sightingDetails.safeVotes}
                 </span>
               </div>
             </div>
@@ -461,8 +463,8 @@ export default function SightingDetails() {
                   {isAuthor
                     ? 'Your Report'
                     : alreadyConfirmed
-                      ? 'Confirmed'
-                      : 'Confirm Still There'}
+                      ? t.sightingDetails.confirmed
+                      : t.sightingDetails.iSeeItToo}
                 </span>
               </button>
 
@@ -479,8 +481,8 @@ export default function SightingDetails() {
                   {isAuthor
                     ? 'Cannot Vote'
                     : alreadyVotedSafe
-                      ? 'Voted Cleared'
-                      : 'Mark Cleared'}
+                      ? t.sightingDetails.votedSafe
+                      : t.sightingDetails.safeNow}
                 </span>
               </button>
             </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { useLanguage } from '../context/LanguageContext';
 
 const CAPABILITIES = [
   {
@@ -30,6 +31,7 @@ const CAPABILITIES = [
 ];
 
 export default function About() {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   const handleCopyHotline = () => {
@@ -42,7 +44,7 @@ export default function About() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="About" variant="stack" />
+      <TopHeader title={t.headers.about} variant="stack" />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin pb-space-xl gap-space-lg">
@@ -60,7 +62,7 @@ export default function About() {
               WildRoute
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant mt-space-xs">
-              Wildlife Corridor &amp; Driver Safety Network
+              {t.about.subtitle}
             </p>
             <div className="mt-space-sm inline-flex items-center gap-space-xs px-3 py-1 rounded-full bg-surface-container-high text-primary">
               <span className="w-2 h-2 rounded-full bg-secondary" />
@@ -80,13 +82,11 @@ export default function About() {
                   shield_with_heart
                 </span>
                 <span className="font-label text-label-md uppercase tracking-wider text-primary">
-                  Our Mission
+                  {t.about.missionTitle}
                 </span>
               </div>
               <p className="font-body text-body-md text-on-surface leading-relaxed">
-                WildRoute reduces human–elephant road conflicts across high-risk wildlife corridors
-                through real-time community intelligence and rapid ranger coordination—protecting
-                both travelers and endangered herds.
+                {t.about.missionBody}
               </p>
             </div>
           </section>
@@ -95,10 +95,10 @@ export default function About() {
           <section className="flex flex-col gap-space-sm">
             <div className="flex items-center justify-between px-space-xs">
               <h3 className="font-headline text-headline-sm uppercase tracking-wide text-on-surface">
-                Key Capabilities
+                {t.about.capabilitiesTitle}
               </h3>
               <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                4 Active Modules
+                {t.about.modulesCount}
               </span>
             </div>
             <div className="flex flex-col gap-space-sm">
@@ -139,18 +139,17 @@ export default function About() {
                   emergency
                 </span>
                 <span className="font-label text-label-md uppercase tracking-wider text-on-error-container">
-                  Emergency Wildlife Hotline
+                  {t.about.hotlineTitle}
                 </span>
               </div>
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                24/7 Active
+                {t.about.active247}
               </span>
             </div>
 
             <p className="font-body text-body-sm text-on-error-container/90 mb-space-md">
-              Encountered an aggressive herd, injured elephant, or blocked highway? Contact Regional
-              Ranger Dispatch immediately.
+              {t.about.hotlineBody}
             </p>
 
             <div className="flex items-center gap-space-sm">
@@ -164,7 +163,7 @@ export default function About() {
                 >
                   call
                 </span>
-                <span>Call 1992</span>
+                <span>{t.about.call1992}</span>
               </a>
               <button
                 type="button"
@@ -175,7 +174,7 @@ export default function About() {
                 <span className="material-symbols-outlined text-lg">
                   {copied ? 'check' : 'content_copy'}
                 </span>
-                <span>{copied ? 'Copied' : 'Copy'}</span>
+                <span>{copied ? t.common.copied : t.common.copy}</span>
               </button>
             </div>
           </section>

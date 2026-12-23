@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import TopHeader from '../components/TopHeader';
 import BottomNav from '../components/BottomNav';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { useLanguage } from '../context/LanguageContext';
 
 const DEFAULT_WATCHED_ROUTES = [
   {
@@ -35,6 +36,7 @@ const formatTimeAgo = (dateStr) => {
 
 export default function Saved() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('sightings'); // 'sightings' | 'routes'
   const [isPreviewEmpty, setIsPreviewEmpty] = useState(false);
 
@@ -75,7 +77,7 @@ export default function Saved() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Saved" variant="tab" />
+      <TopHeader title={t.headers.saved} variant="tab" />
 
       <main className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin gap-space-md py-space-md">
@@ -89,7 +91,7 @@ export default function Saved() {
                 bookmark
               </span>
               <span className="font-label text-label-md uppercase tracking-wider text-on-surface-variant">
-                {totalPins} Active Pin{totalPins === 1 ? '' : 's'}
+                {totalPins} {t.saved.activePins}
               </span>
             </div>
             <button
@@ -103,7 +105,7 @@ export default function Saved() {
             >
               <span className="material-symbols-outlined text-sm">visibility</span>
               <span className="font-label text-label-sm uppercase">
-                {isPreviewEmpty ? 'Show Pins' : 'Preview Empty'}
+                {isPreviewEmpty ? t.saved.showPins : t.saved.previewEmpty}
               </span>
             </button>
           </div>
@@ -127,7 +129,7 @@ export default function Saved() {
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Saved Sightings ({savedSightings.length})
+              {t.saved.savedSightings} ({savedSightings.length})
             </button>
             <button
               type="button"
@@ -143,7 +145,7 @@ export default function Saved() {
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Watched Routes ({watchedRoutes.length})
+              {t.saved.watchedRoutes} ({watchedRoutes.length})
             </button>
           </div>
 
@@ -155,11 +157,10 @@ export default function Saved() {
               </div>
               <div className="flex flex-col gap-1 max-w-xs">
                 <h3 className="font-headline text-headline-md text-on-surface">
-                  {activeTab === 'sightings' ? 'No Saved Sightings Yet' : 'No Watched Routes Yet'}
+                  {activeTab === 'sightings' ? t.saved.noSightingsTitle : t.saved.noRoutesTitle}
                 </h3>
                 <p className="font-body text-body-md text-on-surface-variant">
-                  Pin active elephant crossings or high-risk corridors from the Explore map to keep
-                  them one tap away.
+                  {t.saved.emptyDesc}
                 </p>
               </div>
               <button
@@ -168,7 +169,7 @@ export default function Saved() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary-container text-on-primary-container font-label text-label-lg shadow-md hover:bg-primary-hover transition-colors"
               >
                 <span className="material-symbols-outlined text-lg">explore</span>
-                <span>Explore Corridors</span>
+                <span>{t.saved.exploreCorridors}</span>
               </button>
             </div>
           ) : activeTab === 'sightings' ? (

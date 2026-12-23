@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import TopHeader from '../components/TopHeader';
 import AiAssistantOverlay from '../components/AiAssistantOverlay';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Privacy() {
+  const { t } = useLanguage();
   const [anonTelemetry, setAnonTelemetry] = useState(true);
   const [stripLocation, setStripLocation] = useState(false);
   const [exportRequested, setExportRequested] = useState(false);
@@ -16,7 +18,7 @@ export default function Privacy() {
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
-      <TopHeader title="Privacy Policy" variant="stack" />
+      <TopHeader title={t.headers.privacy} variant="stack" />
 
       <main className="flex flex-col relative w-full pt-16 pb-safe bg-surface flex-1">
         <div className="flex flex-col w-full max-w-2xl mx-auto px-margin py-space-md pb-space-xl gap-space-md">
@@ -30,16 +32,14 @@ export default function Privacy() {
                 >
                   verified_user
                 </span>
-                Last Updated: March 2026
+                {t.privacy.updated}
               </span>
               <span className="font-mono text-label-sm text-on-surface-variant">
                 v2.4 • Corridor Safe
               </span>
             </div>
             <p className="font-body text-body-md text-on-surface">
-              WildRoute is built to protect both drivers and wildlife. We collect only the minimum
-              telemetry needed to keep corridors safe—and we never sell your personal location
-              history.
+              {t.privacy.intro}
             </p>
             <div className="flex flex-wrap gap-space-xs pt-space-xs">
               {[
@@ -76,7 +76,7 @@ export default function Privacy() {
               </div>
               <div className="min-w-0">
                 <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-tight">
-                  GPS Location Data &amp; Corridor Telemetry
+                  {t.privacy.s1Title}
                 </h2>
                 <p className="font-label text-label-sm text-primary uppercase">
                   Real-Time Hazard Routing
@@ -126,7 +126,7 @@ export default function Privacy() {
               </div>
               <div className="min-w-0">
                 <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-tight">
-                  Sighting Photos &amp; Metadata
+                  {t.privacy.s2Title}
                 </h2>
                 <p className="font-label text-label-sm text-primary uppercase">
                   Anti-Poaching EXIF Scrubbing
@@ -168,7 +168,7 @@ export default function Privacy() {
               </div>
               <div className="min-w-0">
                 <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-tight">
-                  Ranger Verification &amp; Data Sharing
+                  {t.privacy.s3Title}
                 </h2>
                 <p className="font-label text-label-sm text-primary uppercase">
                   Conservation Partners Only
@@ -202,7 +202,7 @@ export default function Privacy() {
               </div>
               <div className="min-w-0">
                 <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-tight">
-                  User Privacy Controls
+                  {t.privacy.s4Title}
                 </h2>
                 <p className="font-label text-label-sm text-primary uppercase">
                   Manage Your Preferences
@@ -277,7 +277,7 @@ export default function Privacy() {
                 className="w-full h-12 bg-primary hover:bg-primary-hover text-on-primary rounded-xl font-label text-label-lg uppercase tracking-wide flex items-center justify-center gap-space-xs shadow-sm active:scale-[0.99] transition-all"
               >
                 <span className="material-symbols-outlined text-[20px]">download</span>
-                Request My Data Summary
+                {t.privacy.requestSummary}
               </button>
               {exportRequested && (
                 <p className="font-body text-body-sm text-secondary text-center pt-space-xs">

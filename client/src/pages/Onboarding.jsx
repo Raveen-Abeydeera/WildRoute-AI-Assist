@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 const SLIDES = [
   {
@@ -51,9 +53,11 @@ const SLIDES = [
 
 export default function Onboarding() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const slide = SLIDES[currentSlide];
+  const slideCopy = t.onboarding.slides[currentSlide];
 
   const handleNext = () => {
     if (currentSlide < SLIDES.length - 1) {
@@ -102,7 +106,7 @@ export default function Onboarding() {
                 <div className="mt-2.5 px-3 py-1 rounded-full bg-surface-container-highest/90 backdrop-blur-md shadow-md flex items-center gap-1.5">
                   <span className={`w-2 h-2 rounded-full ${s.pillDot}`} />
                   <span className="font-label text-label-sm uppercase text-on-surface tracking-wider whitespace-nowrap">
-                    {s.pillText}
+                    {t.onboarding.slides[idx].pillText}
                   </span>
                 </div>
               </div>
@@ -122,13 +126,16 @@ export default function Onboarding() {
                 WildRoute
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/login')}
-              className="px-3.5 py-1.5 rounded-full bg-surface-container/85 backdrop-blur-md font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors shadow-sm"
-            >
-              Skip
-            </button>
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher compact />
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="px-3.5 py-1.5 rounded-full bg-surface-container/85 backdrop-blur-md font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors shadow-sm"
+              >
+                {t.onboarding.skip}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -148,14 +155,14 @@ export default function Onboarding() {
                   {slide.badgeIcon}
                 </span>
                 <span className="font-label text-label-sm uppercase tracking-wider">
-                  {slide.badgeLabel}
+                  {slideCopy.badgeLabel}
                 </span>
               </div>
               <h1 className="font-headline text-headline-lg text-on-surface mb-space-sm">
-                {slide.title}
+                {slideCopy.title}
               </h1>
               <p className="font-body text-body-md text-on-surface-variant">
-                {slide.description}
+                {slideCopy.description}
               </p>
             </div>
           </div>
@@ -189,7 +196,7 @@ export default function Onboarding() {
               onClick={handleNext}
               className="w-full h-12 rounded-xl bg-secondary-container hover:bg-primary text-on-secondary-container font-label text-label-lg flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition-all"
             >
-              <span>{currentSlide === SLIDES.length - 1 ? 'Get Started' : 'Next'}</span>
+              <span>{currentSlide === SLIDES.length - 1 ? t.onboarding.getStarted : t.onboarding.next}</span>
               <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
             </button>
 
@@ -199,7 +206,7 @@ export default function Onboarding() {
                 onClick={() => navigate('/login')}
                 className="font-label text-label-md text-on-surface-variant hover:text-primary transition-colors"
               >
-                Already have an account? <span className="text-primary font-bold">Log In</span>
+                {t.onboarding.alreadyAccount} <span className="text-primary font-bold">{t.onboarding.logIn}</span>
               </button>
             </div>
           </div>

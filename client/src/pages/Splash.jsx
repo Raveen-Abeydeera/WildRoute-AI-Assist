@@ -1,24 +1,21 @@
 import { useEffect, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
-const SPLASH_STEPS = [
-  { pct: 28, text: 'Initializing GPS...' },
-  { pct: 56, text: 'Syncing Elephant Corridors...' },
-  { pct: 84, text: 'Loading Ranger Alerts...' },
-  { pct: 100, text: 'Ready for Departure' },
-];
+const STEP_PCTS = [28, 56, 84, 100];
 
 export default function Splash() {
+  const { t } = useLanguage();
   const [stepIdx, setStepIdx] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setStepIdx((prev) => (prev < SPLASH_STEPS.length - 1 ? prev + 1 : prev));
+      setStepIdx((prev) => (prev < STEP_PCTS.length - 1 ? prev + 1 : prev));
     }, 480);
 
     return () => clearInterval(interval);
   }, []);
 
-  const currentStep = SPLASH_STEPS[stepIdx];
+  const currentStep = { pct: STEP_PCTS[stepIdx], text: t.splash.steps[stepIdx] };
 
   return (
     <main className="relative flex min-h-screen w-full flex-col bg-primary-container text-secondary-fixed overflow-hidden font-body pt-safe pb-safe">
@@ -46,7 +43,7 @@ export default function Splash() {
         <div className="flex items-center gap-2 bg-white/15 backdrop-blur-md px-space-md py-1.5 rounded-full shadow-sm">
           <span className="w-2 h-2 rounded-full bg-tertiary-container animate-ping" />
           <span className="font-label text-label-sm uppercase text-white tracking-widest">
-            Corridor Network Live
+            {t.splash.networkLive}
           </span>
         </div>
 
@@ -67,7 +64,7 @@ export default function Splash() {
             Wild<span className="text-tertiary-container">Route</span>
           </h1>
           <p className="font-label text-label-lg text-white/90 mt-space-xs tracking-wide">
-            Safe Roads. Safe Wildlife.
+            {t.splash.tagline}
           </p>
         </div>
 

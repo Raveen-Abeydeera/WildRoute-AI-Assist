@@ -1,5 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import LanguageSwitcher from './LanguageSwitcher';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function TopHeader({
   title,
@@ -8,6 +10,7 @@ export default function TopHeader({
   rightAction,
 }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   let profileImg = null;
   let initials = 'W';
@@ -39,7 +42,7 @@ export default function TopHeader({
           {variant === 'stack' && (
             <button
               type="button"
-              aria-label="Go Back"
+              aria-label={t.common.back}
               onClick={handleBack}
               className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:text-primary hover:bg-surface-container-low transition-colors shrink-0"
             >
@@ -56,7 +59,8 @@ export default function TopHeader({
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <LanguageSwitcher compact />
           {rightAction ? (
             rightAction
           ) : (

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -43,6 +44,7 @@ const formatTimeAgo = (dateStr) => {
 
 export default function RangerDashboard() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const [rangerName, setRangerName] = useState('Officer');
   const [isOnDuty, setIsOnDuty] = useState(true);
@@ -158,7 +160,7 @@ export default function RangerDashboard() {
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface font-body flex flex-col">
       <TopHeader
-        title="Ranger Dashboard"
+        title={t.headers.rangerDashboard}
         variant="stack"
         onBack={() => navigate('/dashboard')}
         rightAction={
@@ -190,7 +192,7 @@ export default function RangerDashboard() {
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-space-xs">
                     <span className="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-label text-label-sm uppercase tracking-wider">
-                      Wildlife Ranger
+                      {t.ranger.wildlifeRanger}
                     </span>
                   </div>
                   <span
@@ -198,7 +200,7 @@ export default function RangerDashboard() {
                       isOnDuty ? 'text-secondary font-medium' : 'text-on-surface-variant'
                     }`}
                   >
-                    {isOnDuty ? `On Duty • ${rangerName}` : `Standby • ${rangerName}`}
+                    {isOnDuty ? `${t.ranger.onDuty} • ${rangerName}` : `${t.ranger.standby} • ${rangerName}`}
                   </span>
                 </div>
               </div>
@@ -222,7 +224,7 @@ export default function RangerDashboard() {
                   }`}
                 />
                 <span className="font-label text-label-sm text-on-surface uppercase">
-                  {isOnDuty ? 'Active' : 'Standby'}
+                  {isOnDuty ? t.ranger.active : t.ranger.standby}
                 </span>
               </button>
             </div>
@@ -237,7 +239,7 @@ export default function RangerDashboard() {
                 <span className="material-symbols-outlined text-primary">
                   {activeView === 'overview' ? 'map' : 'dashboard'}
                 </span>
-                <span>{activeView === 'overview' ? 'Tactical Map' : 'Analytics & Queue'}</span>
+                <span>{activeView === 'overview' ? t.ranger.tacticalMap : t.ranger.analyticsQueue}</span>
               </button>
               <button
                 type="button"
@@ -245,7 +247,7 @@ export default function RangerDashboard() {
                 className="h-12 bg-primary-container hover:bg-primary-hover text-on-primary-container rounded-xl flex items-center justify-center gap-space-xs font-label text-label-md uppercase tracking-wide shadow-md active:scale-[0.98] transition-all"
               >
                 <span className="material-symbols-outlined">add_location_alt</span>
-                <span>+ Log Risk Zone</span>
+                <span>{t.ranger.logRiskZone}</span>
               </button>
             </div>
           </section>
@@ -255,7 +257,7 @@ export default function RangerDashboard() {
             <section className="flex flex-col gap-space-sm">
               <div className="flex items-center justify-between">
                 <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-wide">
-                  Tactical Live Map
+                  {t.ranger.tacticalLiveMap}
                 </h2>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase">
                   <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
@@ -354,7 +356,7 @@ export default function RangerDashboard() {
                 <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                      Active Sightings
+                      {t.ranger.activeSightings}
                     </span>
                     <span
                       className="material-symbols-outlined text-primary text-lg"
@@ -374,7 +376,7 @@ export default function RangerDashboard() {
                 <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                      High-Risk Zones
+                      {t.ranger.highRiskZones}
                     </span>
                     <span
                       className="material-symbols-outlined text-error text-lg"
@@ -396,7 +398,7 @@ export default function RangerDashboard() {
                 <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                      Pending Queue
+                      {t.ranger.pendingQueue}
                     </span>
                     <span
                       className="material-symbols-outlined text-primary text-lg"
@@ -418,7 +420,7 @@ export default function RangerDashboard() {
                 <div className="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-xs shadow-sm border border-border-subtle/60">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                      Peak Window
+                      {t.ranger.peakWindow}
                     </span>
                     <span
                       className="material-symbols-outlined text-secondary text-lg"
@@ -437,10 +439,10 @@ export default function RangerDashboard() {
               <section className="flex flex-col gap-space-md">
                 <div className="flex items-center justify-between">
                   <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-wide">
-                    Corridor Analytics
+                    {t.ranger.corridorAnalytics}
                   </h2>
                   <span className="font-label text-label-sm text-on-surface-variant uppercase">
-                    Live Telemetry
+                    {t.ranger.liveTelemetry}
                   </span>
                 </div>
                 <ElephantAnalyticsChart />
@@ -452,10 +454,10 @@ export default function RangerDashboard() {
               <section className="flex flex-col gap-space-md">
                 <div className="flex items-center justify-between">
                   <h2 className="font-headline text-headline-sm text-on-surface uppercase tracking-wide">
-                    Sightings &amp; Risk Queue
+                    {t.ranger.sightingsQueue}
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-lg bg-primary-container text-on-primary-container font-label text-label-sm">
-                    {pendingReports.length} Pending
+                    {pendingReports.length} {t.common.pending}
                   </span>
                 </div>
 
@@ -465,16 +467,16 @@ export default function RangerDashboard() {
                       <span className="material-symbols-outlined animate-spin text-primary">
                         progress_activity
                       </span>
-                      <span className="font-label text-label-md">Loading triage queue...</span>
+                      <span className="font-label text-label-md">{t.ranger.loadingQueue}</span>
                     </div>
                   ) : pendingReports.length === 0 ? (
                     <div className="bg-surface-container rounded-2xl p-space-lg text-center flex flex-col items-center gap-space-xs border border-border-subtle/60">
                       <span className="material-symbols-outlined text-secondary text-4xl">
                         task_alt
                       </span>
-                      <span className="font-title text-title-md text-on-surface">All Clear</span>
+                      <span className="font-title text-title-md text-on-surface">{t.common.allClear}</span>
                       <span className="font-body text-body-sm text-on-surface-variant">
-                        No pending sightings in your sector.
+                        {t.ranger.noPending}
                       </span>
                     </div>
                   ) : (
@@ -540,7 +542,7 @@ export default function RangerDashboard() {
                               href={`tel:${report.user.phone}`}
                               className="px-3 py-1 rounded-lg bg-primary text-on-primary font-label text-label-sm uppercase shrink-0"
                             >
-                              Call
+                              {t.common.call}
                             </a>
                           </div>
                         )}
@@ -556,7 +558,7 @@ export default function RangerDashboard() {
                             <span className="material-symbols-outlined text-base">
                               check_circle
                             </span>
-                            <span>Verify</span>
+                            <span>{t.common.verify}</span>
                           </button>
 
                           <button
@@ -567,7 +569,7 @@ export default function RangerDashboard() {
                             className="h-10 rounded-lg bg-surface-container-high text-on-surface-variant font-label text-label-md flex items-center justify-center gap-1 active:scale-95 transition-transform"
                           >
                             <span className="material-symbols-outlined text-base">close</span>
-                            <span>Dismiss</span>
+                            <span>{t.common.dismiss}</span>
                           </button>
 
                           <button
@@ -582,7 +584,7 @@ export default function RangerDashboard() {
                             className="h-10 rounded-lg bg-error-container text-on-error-container font-label text-label-md flex items-center justify-center gap-1 active:scale-95 transition-transform"
                           >
                             <span className="material-symbols-outlined text-base">emergency</span>
-                            <span>Escalate</span>
+                            <span>{t.common.escalate}</span>
                           </button>
                         </div>
                       </article>

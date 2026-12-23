@@ -1,15 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
-
-const QUICK_PROMPTS = [
-  'Is it safe near Minneriya tonight?',
-  'Elephant safety rules',
-  'Ranger hotline 1992',
-];
-
-const SAFETY_DISCLAIMER =
-  'Advisory only — not an official warning system. In an emergency, call the Department of Wildlife Conservation (DWC) hotline on 1992.';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function AiAssistantOverlay({
   hasBottomNav = false,
@@ -17,21 +9,25 @@ export default function AiAssistantOverlay({
   corridorName = 'Wildlife Corridor Network',
 }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef(null);
   const msgCounterRef = useRef(1);
 
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState([]);
+
+  const visibleMessages = [
     {
       id: 'welcome',
       role: 'ai',
-      time: 'Just now',
-      text: "Ayubowan! I'm WildRoute AI Assist. Ask me about recent verified elephant sightings, dusk-to-dawn route safety (e.g., Habarana–Minneriya), or emergency protocols.",
-      disclaimer: SAFETY_DISCLAIMER,
+      time: '',
+      text: t.ai.welcome,
+      disclaimer: t.ai.disclaimer,
     },
-  ]);
+    ...messages,
+  ];
 
   useEffect(() => {
     if (open && messagesEndRef.current) {
@@ -55,19 +51,19 @@ export default function AiAssistantOverlay({
           'Keep speed under 30 km/h and remain inside your vehicle.',
           'Dim high beams and avoid using the horn near wildlife.',
         ],
-        disclaimer: SAFETY_DISCLAIMER,
+        disclaimer: t.ai.disclaimer,
       };
     }
     if (q.includes('hotline') || q.includes('emergency') || q.includes('ranger') || q.includes('1992')) {
       return {
         text: 'Department of Wildlife Conservation Rapid Response Desk: 1992 (24/7 Toll-Free). You can also log an instant pin using the Report Sighting button.',
-        disclaimer: SAFETY_DISCLAIMER,
+        disclaimer: t.ai.disclaimer,
       };
     }
     if (q.includes('rule') || q.includes('safety') || q.includes('elephant')) {
       return {
         text: 'Maintain at least 50m distance from elephants, turn off flash photography, dim headlights to low beam, keep your engine idling quietly, never feed roadside elephants, and never block a herd with calves.',
-        disclaimer: SAFETY_DISCLAIMER,
+        disclaimer: t.ai.disclaimer,
       };
     }
     return {
@@ -75,7 +71,7 @@ export default function AiAssistantOverlay({
         activeAlertCount > 0
           ? `Live corridor telemetry shows ${activeAlertCount} active alert(s) along ${corridorName}. Proceed with caution under 30 km/h or switch to Drive Mode.`
           : `Monitoring ${corridorName}. Stay alert during peak dusk hours (5:30 PM – 9:00 PM) and report any roadside movement immediately.`,
-      disclaimer: SAFETY_DISCLAIMER,
+      disclaimer: t.ai.disclaimer,
     };
   };
 
@@ -115,7 +111,7 @@ export default function AiAssistantOverlay({
         time: data.mode === 'rag' ? 'RAG Verified' : 'Verified DB',
         text: data.answer,
         sources: Array.isArray(data.sources) ? data.sources : [],
-        disclaimer: data.disclaimer || SAFETY_DISCLAIMER,
+        disclaimer: data.disclaimer || t.ai.disclaimer,
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch {
@@ -176,10 +172,10 @@ export default function AiAssistantOverlay({
                 </div>
                 <div className="flex flex-col min-w-0">
                   <h2 className="font-headline text-title-lg text-on-primary leading-tight truncate">
-                    WildRoute AI Assistant
+                    {t.ai.title}
                   </h2>
                   <span className="font-label text-label-sm text-primary-fixed truncate">
-                    Corridor Safety • Live Guidance
+                    {t.ai.subtitle}
                   </span>
                 </div>
               </div>
@@ -203,7 +199,7 @@ export default function AiAssistantOverlay({
                   location_on
                 </span>
                 <span className="font-label text-label-sm text-on-tertiary-container truncate">
-                  {corridorName} • {activeAlertCount > 0 ? `${activeAlertCount} Active Alert${activeAlertCount > 1 ? 's' : ''}` : 'Monitoring Live'}
+                  {corridorName} • {activeAlertCount > 0 ? `${activeAlertCount} ${t.nav.alerts}` : t.ai.monitoringLive}
                 </span>
               </div>
               <span
@@ -213,20 +209,20 @@ export default function AiAssistantOverlay({
                     : 'bg-secondary-container text-on-secondary-container'
                 }`}
               >
-                {activeAlertCount > 0 ? 'High Risk' : 'Clear'}
+                {activeAlertCount > 0 ? t.ai.highRisk : t.common.clear}
               </span>
             </div>
 
             {/* Chat Messages Thread */}
             <div className="flex-1 overflow-y-auto px-space-md py-space-md flex flex-col gap-space-md bg-transparent min-h-[240px]">
-              {messages.map((msg) =>
+              {visibleMessages.map((msg) =>
                 msg.role === 'user' ? (
                   <div key={msg.id} className="flex items-start justify-end gap-space-sm">
                     <div className="flex flex-col items-end gap-space-xs max-w-[82%]">
                       <div className="bg-primary text-on-primary rounded-xl rounded-tr-sm px-space-md py-space-sm shadow-sm">
                         <p className="font-body text-body-md text-on-primary">{msg.text}</p>
                       </div>
-                      <span className="font-label text-label-sm text-on-surface-variant">You • {msg.time}</span>
+                      <span className="font-label text-label-sm text-on-surface-variant">{t.ai.you} • {msg.time}</span>
                     </div>
                   </div>
                 ) : (
@@ -273,7 +269,7 @@ export default function AiAssistantOverlay({
                               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-secondary-container text-on-secondary-container font-label text-label-sm shadow-sm active:scale-95 transition-transform"
                             >
                               <span className="material-symbols-outlined text-[14px]">directions_car</span>
-                              <span>Start Drive Mode</span>
+                              <span>{t.ai.startDriveMode}</span>
                             </button>
                             <button
                               type="button"
@@ -284,7 +280,7 @@ export default function AiAssistantOverlay({
                               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label text-label-sm active:scale-95 transition-transform"
                             >
                               <span className="material-symbols-outlined text-[14px]">notifications_active</span>
-                              <span>View Alerts</span>
+                              <span>{t.ai.viewAlerts}</span>
                             </button>
                           </div>
                         </div>
@@ -322,7 +318,7 @@ export default function AiAssistantOverlay({
 
             {/* Quick Prompt Chips */}
             <div className="px-space-md py-space-xs bg-surface-container-low border-t border-border-subtle flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-              {QUICK_PROMPTS.map((prompt) => (
+              {t.ai.quickPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -346,7 +342,7 @@ export default function AiAssistantOverlay({
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about corridors, routes, or safety..."
+                placeholder={t.ai.placeholder}
                 className="flex-1 h-11 px-space-md rounded-full bg-surface-container-lowest border border-border text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
               <button
