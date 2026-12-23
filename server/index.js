@@ -20,6 +20,7 @@ const PORT = process.env.PORT || 5000;
 // Allowed origins: Vercel deployment + local Vite dev + optional FRONTEND_URL env var
 // (wildroute.app custom domain intentionally removed ahead of Jan 27, 2027 expiry)
 const allowedOrigins = [
+  'https://wildroute-pwa.vercel.app',
   'https://wildroute-pwa-raveen-abeydeeras-projects.vercel.app',
   'http://localhost:5173',
   'http://localhost:4173',
@@ -37,7 +38,7 @@ app.use(
       const cleanOrigin = origin.replace(/\/$/, '');
       if (
         allowedOrigins.includes(cleanOrigin) ||
-        /^https:\/\/wildroute-pwa[a-z0-9-]*\.vercel\.app$/i.test(cleanOrigin)
+        /^https:\/\/wildroute[a-z0-9-]*\.vercel\.app$/i.test(cleanOrigin)
       ) {
         return callback(null, true);
       }

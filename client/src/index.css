@@ -267,3 +267,15 @@
 .leaflet-popup-tip {
   background: var(--wr-surface-container-lowest) !important;
 }
+
+/* Dark-mode map styling using 100% free keyless OpenStreetMap tiles */
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(75%);
+}
+.dark .leaflet-control-attribution {
+  background: rgba(15, 21, 20, 0.78) !important;
+  color: #afc0b9 !important;
+}
+.dark .leaflet-control-attribution a {
+  color: #8ed4c1 !important;
+}

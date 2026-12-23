@@ -262,12 +262,8 @@ export default function Dashboard() {
             zoomControl={false}
           >
             <TileLayer
-              url={
-                theme === 'dark'
-                  ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-                  : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-              }
-              attribution="&copy; OpenStreetMap"
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution="&copy; OpenStreetMap contributors"
             />
             <MapController target={mapTarget} trigger={flyTrigger} />
 
